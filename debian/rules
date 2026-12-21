@@ -1,0 +1,10 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --buildsystem=cmake+ninja
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DCMAKE_BUILD_TYPE=Release -DPSTORE_BUILD_TESTS=$(if $(filter nocheck,$(DEB_BUILD_OPTIONS)),OFF,ON)
+
+override_dh_auto_test:
+	QT_QPA_PLATFORM=offscreen LC_ALL=C.UTF-8 HOME=$$(mktemp -d) dh_auto_test --no-parallel

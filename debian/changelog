@@ -1,0 +1,6 @@
+pstore (0.1.0) unstable; urgency=medium
+
+  * Primeira versão: catálogo unificado DEB e Flatpak, instalação, remoção,
+    atualização e gerenciamento de AppImages locais.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sun, 20 Dec 2026 23:00:00 -0300

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=PStore
+GenericName=App Store
+GenericName[pt_BR]=Loja de aplicativos
+Comment=Install, remove and update applications on Perspicio OS
+Comment[pt_BR]=Instale, remova e atualize aplicativos do Perspicio OS
+Exec=pstore
+TryExec=pstore
+Icon=pstore
+Terminal=false
+StartupNotify=true
+StartupWMClass=pstore
+Categories=System;PackageManager;Qt;
+Keywords=store;software;install;update;package;flatpak;deb;appimage;loja;programas;aplicativos;instalar;atualizar;remover;pacotes;

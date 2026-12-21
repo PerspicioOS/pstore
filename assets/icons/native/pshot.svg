@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- PShot · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS) -->
+  <!-- Mesma linguagem dos ícones do Perspicio (fundo arredondado, sombra suave, borda clara de
+       vidro e brilho no alto), em verde-petróleo. Quatro cantos de enquadramento marcam a área
+       capturada; o retângulo claro no meio é a imagem selecionada. -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1A9E97"/>
+      <stop offset="1" stop-color="#0B6B6A"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#032E2E" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="24" y="24" width="208" height="208" rx="52" fill="url(#back)"/>
+  </g>
+  <!-- brilho de vidro na metade de cima -->
+  <path d="M76 25 H180 Q231 25 231 76 V112 Q128 92 25 112 V76 Q25 25 76 25 Z" fill="url(#shine)"/>
+  <!-- borda de vidro -->
+  <rect x="25" y="25" width="206" height="206" rx="51" fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2"/>
+  <!-- área selecionada -->
+  <rect x="92" y="98" width="72" height="60" rx="10" fill="#FFFFFF" fill-opacity="0.22"/>
+  <!-- quatro cantos de enquadramento -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M66 100 V82 Q66 66 82 66 H100"/>
+    <path d="M156 66 H174 Q190 66 190 82 V100"/>
+    <path d="M190 156 V174 Q190 190 174 190 H156"/>
+    <path d="M100 190 H82 Q66 190 66 174 V156"/>
+  </g>
+</svg>

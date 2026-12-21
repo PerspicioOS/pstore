@@ -1,0 +1,13 @@
+{
+  "comment": "Aplicativos nativos do Perspicio OS. 'package' é o nome do pacote DEB. A PStore só oferece a instalação quando o pacote existe num repositório cuja origem contém 'perspicio' (futuro repositório APT assinado).",
+  "apps": [
+    { "package": "fine",   "name": "Fine",   "description": "Gerenciador de arquivos simples e leve" },
+    { "package": "iris",   "name": "Iris",   "description": "Visualizador de imagens simples e leve" },
+    { "package": "vox",    "name": "Vox",    "description": "Terminal" },
+    { "package": "textus", "name": "Textus", "description": "Editor de texto leve e minimalista" },
+    { "package": "audire", "name": "Audire", "description": "Reprodutor de músicas e vídeos" },
+    { "package": "ppdf",   "name": "PPDF",   "description": "Visualizador de PDF" },
+    { "package": "pshot",  "name": "PShot",  "description": "Captura e edição rápida de tela" },
+    { "package": "pstore", "name": "PStore", "description": "Loja de aplicativos" }
+  ]
+}

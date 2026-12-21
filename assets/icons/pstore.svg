@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- PStore · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS) -->
+  <!-- Mesma linguagem do Fine, do Iris e do Audire: azul do Perspicio, sombra suave, borda clara
+       de vidro e brilho no canto. Uma sacola com quatro pequenos quadrados: os aplicativos. -->
+  <defs>
+    <linearGradient id="bag" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#5DB8FA"/>
+      <stop offset="0.5" stop-color="#3189DB"/>
+      <stop offset="1" stop-color="#1F64B4"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7AD0FF"/>
+      <stop offset="1" stop-color="#2A78C4"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDEEFF"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B9E4FF"/>
+      <stop offset="1" stop-color="#86CDFB"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0B2A4A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <!-- alça, atrás da sacola -->
+  <path d="M86 92 V70 A42 42 0 0 1 170 70 V92" fill="none" stroke="url(#handle)" stroke-width="16" stroke-linecap="round"/>
+  <!-- sacola -->
+  <path filter="url(#shadow)" fill="url(#bag)"
+        d="M62 78 H194 A26 26 0 0 1 219.9 102 L229.6 194 A34 34 0 0 1 195.8 231.500 H60.200 A34 34 0 0 1 26.400 194 L36.100 102 A26 26 0 0 1 62 78 Z"/>
+  <path fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2"
+        d="M62 79 H194 A25 25 0 0 1 218.900 102.100 L228.600 194.100 A33 33 0 0 1 195.800 230.500 H60.200 A33 33 0 0 1 27.400 194.100 L37.100 102.100 A25 25 0 0 1 62 79 Z"/>
+  <!-- quatro aplicativos -->
+  <rect x="80" y="108" width="42" height="42" rx="12" fill="url(#light)"/>
+  <rect x="134" y="108" width="42" height="42" rx="12" fill="url(#sky)"/>
+  <rect x="80" y="162" width="42" height="42" rx="12" fill="url(#sky)"/>
+  <rect x="134" y="162" width="42" height="42" rx="12" fill="url(#light)"/>
+  <!-- brilho -->
+  <ellipse cx="60" cy="98" rx="10" ry="6" fill="#FFFFFF" fill-opacity="0.55" transform="rotate(-30 60 98)"/>
+</svg>

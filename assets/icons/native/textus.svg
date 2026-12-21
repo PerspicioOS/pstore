@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Textus · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS) -->
+  <!-- Mesma linguagem do Fine, do Iris e do Vox: azul do Perspicio, sombra suave, borda clara de
+       vidro e brilho no canto. Uma folha com o canto dobrado e três linhas de texto. -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3C97E6"/>
+      <stop offset="1" stop-color="#2A78C4"/>
+    </linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7AD0FF"/>
+      <stop offset="1" stop-color="#3DA6F7"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0B2A4A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <!-- folha (canto superior direito dobrado) -->
+    <path d="M86 22 H156 L210 76 V204 Q210 234 180 234 H76 Q46 234 46 204 V52 Q46 22 76 22 Z"
+          fill="url(#back)"/>
+  </g>
+  <!-- borda de vidro -->
+  <path d="M86 23 H155.6 L209 76.4 V204 Q209 233 180 233 H76 Q47 233 47 204 V52 Q47 23 76 23 Z"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2" stroke-linejoin="round"/>
+  <!-- dobra -->
+  <path d="M156 22 V60 Q156 76 172 76 H210 Z" fill="url(#glyph)"/>
+  <path d="M156 22 V60 Q156 76 172 76 H210" fill="none" stroke="#FFFFFF" stroke-opacity="0.45"
+        stroke-width="2" stroke-linejoin="round"/>
+  <!-- linhas de texto -->
+  <g stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" fill="none">
+    <line x1="84" y1="116" x2="172" y2="116" stroke-opacity="0.96"/>
+    <line x1="84" y1="152" x2="172" y2="152" stroke-opacity="0.96"/>
+    <line x1="84" y1="188" x2="134" y2="188" stroke-opacity="0.96"/>
+  </g>
+  <!-- cursor de texto, na cor clara do Perspicio -->
+  <rect x="148" y="174" width="10" height="28" rx="5" fill="url(#glyph)"/>
+  <!-- brilho -->
+  <ellipse cx="72" cy="48" rx="9" ry="5.5" fill="#FFFFFF" fill-opacity="0.55" transform="rotate(-30 72 48)"/>
+</svg>

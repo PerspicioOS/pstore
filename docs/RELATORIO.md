@@ -1,0 +1,56 @@
+# Relatório técnico — PStore 0.1.0
+
+## Ambiente de teste
+
+Não foi um Debian 13 com KDE. Foi um contêiner Ubuntu 24.04 sem placa de vídeo (2 núcleos), com Qt 6.8.4, PackageKit 1.2.8, AppStream 1.0.2 e Flatpak 1.14.6 reais, usuário comum, tela virtual X11 e a Perspicio UI 0.1.0 original. O catálogo do APT foi o real do Ubuntu (2.260 aplicativos). O Flathub não é acessível dali: o Flatpak foi testado com um repositório local assinado, de aplicativos fictícios (`tests/flatpak-fixture.sh`).
+
+## Testado
+
+| Item | Resultado |
+|---|---|
+| Testes automáticos (agrupamento, catálogo, AppImages) | 3 conjuntos, todos passam |
+| Agrupamento: VLC e GIMP em DEB + Flatpak | Um resultado cada; “VLC Notes” e nomes iguais sem outra prova ficam separados |
+| Instalar e remover DEB pela interface (galculator) | Funcionou |
+| Atualizar DEB pela interface (vim, com 2 pacotes associados) | Funcionou |
+| Instalar, atualizar (1.0 → 2.0) e remover Flatpak pela interface | Funcionou, em instalação do usuário |
+| Cancelar uma instalação durante o download (Blender) | Funcionou; nada ficou instalado |
+| Autorização negada pelo Polkit | Mensagem clara; nada mudou |
+| Operação que removeria um pacote essencial | Recusada |
+| AppImage: importar, abrir, duplicidade, substituir, remover | Funcionou, com o original preservado. A execução usou o modo de extração, porque o ambiente não oferece FUSE |
+| AppImage malicioso com ícone apontando para fora | Ignorado, sem ler o arquivo de fora |
+| Temas claro e escuro, janela mínima, primeira abertura, sem catálogo | Conferidos por imagem |
+| Regras de empacotamento Debian | O pacote é gerado; aquele binário usa bibliotecas do ambiente de teste e **não serve** para o Debian 13 |
+
+## Desempenho (neste ambiente)
+
+| Medida | Valor |
+|---|---|
+| Abrir até a primeira imagem | 227 a 284 ms (6 aberturas, com os arquivos já em cache do sistema) |
+| Montar o catálogo completo | 0,55 s, em processo separado (59 MB, devolvidos ao terminar) |
+| Conferir se o catálogo mudou | cerca de 10 ms |
+| Pesquisa, 2.265 aplicativos | mediana de 0,13 a 1,5 ms; pior caso 9,8 ms |
+| Memória parada (PSS) | 164 MB; 182 MB depois de rolar o Explorar |
+| CPU parada, 10 s | 0 ms |
+
+A memória inclui o desenho por software, feito pelo processador por falta de placa de vídeo. No computador real deve ser diferente; vale medir.
+
+## Não testado
+
+- Debian 13, KDE Plasma, Wayland e o desfoque do KWin.
+- Janela de senha do Polkit no KDE. As recusas e permissões foram testadas por regra.
+- Flathub real: catálogo, instalação no sistema, botão **Adicionar Flathub** e ligar/desligar fontes.
+- PackageKit 1.3 e Flatpak 1.16, versões mais novas que as usadas aqui.
+- **Atualizar tudo** com muitos pacotes.
+- Capturas de tela: os endereços não são acessíveis daqui. Só foi visto que, sem rede, a área some.
+- Arrastar e soltar um AppImage; importar foi testado pela linha de comando.
+- Entrada do AppImage no menu do KDE: o arquivo `.desktop` foi conferido, o menu não.
+- AppImages do tipo 1 e de outras arquiteturas; repositório próprio do Perspicio OS.
+
+## Limitações conhecidas
+
+- O tamanho mostrado para DEB é o do pacote, sem as dependências. Elas aparecem na confirmação.
+- Alguns pacotes do Debian usam identificadores antigos. Uma tabela curta e conferida cobre 9 casos; outros podem aparecer separados do Flatpak, o que é preferível a juntar aplicativos diferentes.
+- Pacotes que fazem perguntas durante a instalação usam a resposta padrão.
+- Remover um Flatpak não remove as bases compartilhadas que sobrarem.
+- Os componentes de interface novos (etiqueta de formato, cartão, seletor, ícones de traço) aguardam aprovação visual para a Perspicio UI.
+- Na Perspicio UI, um clique num botão de diálogo também aciona o botão que estiver atrás dele. A PStore se protege desativando o fundo; a biblioteca não foi alterada.

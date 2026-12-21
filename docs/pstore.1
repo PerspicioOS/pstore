@@ -1,0 +1,32 @@
+.TH PSTORE 1 "2026-12-20" "PStore 0.1.0" "Perspicio OS"
+.SH NOME
+pstore \- loja de aplicativos do Perspicio OS
+.SH SINOPSE
+.B pstore
+[\fIarquivo.AppImage\fR]
+.SH DESCRIÇÃO
+Pesquisa, instala, remove e atualiza aplicativos DEB (pelo PackageKit) e Flatpak, e gerencia
+arquivos AppImage locais. Com um arquivo AppImage como argumento, abre a confirmação de importação.
+.SH OPÇÕES
+.TP
+.BR \-h ", " \-\-help
+Mostra a ajuda.
+.TP
+.BR \-v ", " \-\-version
+Mostra a versão.
+.TP
+.BI \-\-run\-appimage " id"
+Abre um AppImage já importado. Usado pelas entradas do menu de aplicativos.
+.SH ARQUIVOS
+.TP
+.I ~/.config/Perspicio/PStore.conf
+Preferências.
+.TP
+.I ~/.cache/Perspicio/PStore/
+Catálogo local e imagens. Pode ser apagado; é refeito sozinho.
+.TP
+.I ~/Applications
+AppImages importados.
+.TP
+.I ~/.local/share/pstore/
+Registro e ícones dos AppImages.

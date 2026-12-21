@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Perspicio OS -->
+<component type="desktop-application">
+  <id>org.perspicioos.pstore</id>
+  <launchable type="desktop-id">pstore.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>PStore</name>
+  <summary>Fast and minimalist app store for Perspicio OS</summary>
+  <summary xml:lang="pt-BR">Loja de aplicativos rápida e minimalista do Perspicio OS</summary>
+  <developer id="org.perspicioos">
+    <name>Perspicio OS</name>
+  </developer>
+  <description>
+    <p>PStore — Your apps. Your choice. Each application appears only once, with the available formats (DEB and Flatpak) right below its name.</p>
+    <p xml:lang="pt-BR">PStore — Your apps. Your choice. Cada aplicativo aparece uma única vez, com os formatos disponíveis (DEB e Flatpak) logo abaixo do nome.</p>
+    <ul>
+      <li>Search, install, remove and update DEB and Flatpak applications</li>
+      <li>Everything that will change is shown before you confirm</li>
+      <li>Local AppImage management, with menu integration</li>
+    </ul>
+    <p>No ads, no tracking, no accounts.</p>
+  </description>
+  <categories>
+    <category>System</category>
+    <category>PackageManager</category>
+  </categories>
+  <url type="homepage">https://github.com/PerspicioOS/pstore</url>
+  <url type="bugtracker">https://github.com/PerspicioOS/pstore/issues</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>pstore</binary>
+  </provides>
+  <releases>
+    <release version="0.1.0" date="2026-12-20">
+      <description>
+        <p>First version.</p>
+      </description>
+    </release>
+  </releases>
+</component>

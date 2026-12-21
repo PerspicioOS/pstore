@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3C97E6"/>
+      <stop offset="1" stop-color="#2A78C4"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7AD0FF"/>
+      <stop offset="1" stop-color="#3DA6F7"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0B2A4A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <!-- painel de trás -->
+    <rect x="10" y="56" width="236" height="164" rx="18" fill="url(#back)"/>
+    <!-- aba -->
+    <path d="M10 92 V52 Q10 34 28 34 H86 Q98 34 106 44 L118 60 V92 Z" fill="url(#back)"/>
+    <!-- painel da frente -->
+    <rect x="10" y="82" width="236" height="138" rx="18" fill="url(#front)"
+          stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2"/>
+  </g>
+</svg>

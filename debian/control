@@ -1,0 +1,59 @@
+Source: pstore
+Section: admin
+Priority: optional
+Maintainer: Perspicio OS <contato@perspicio.invalid>
+Build-Depends: debhelper-compat (= 13),
+               cmake (>= 3.21),
+               ninja-build,
+               pkgconf,
+               qt6-base-dev (>= 6.7),
+               qt6-declarative-dev (>= 6.7),
+               qt6-declarative-dev-tools (>= 6.7),
+               libappstream-dev (>= 1.0),
+               libflatpak-dev (>= 1.14),
+               libglib2.0-dev,
+               libsqlite3-dev,
+               libqt6sql6-sqlite <!nocheck>,
+               squashfs-tools <!nocheck>,
+               qml6-module-perspicio-ui (>= 0.1.0)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/PerspicioOS/pstore
+Vcs-Git: https://github.com/PerspicioOS/pstore.git
+
+Package: pstore
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         appstream,
+         packagekit,
+         polkitd,
+         squashfs-tools,
+         libqt6sql6-sqlite,
+         qml6-module-qtquick,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-dialogs,
+         qml6-module-qtquick-layouts,
+         qml6-module-qtquick-templates,
+         qml6-module-qtquick-window,
+         qml6-module-qtqml-workerscript,
+         qml6-module-perspicio-ui (>= 0.1.0),
+         qml6-module-perspicio-ui (<< 0.2~),
+         qt6-svg-plugins
+Recommends: flatpak,
+            apt-config-icons,
+            apt-config-icons-large,
+            breeze-icon-theme,
+            polkit-kde-agent-1
+Suggests: libfuse2t64
+Description: loja de aplicativos do Perspicio OS
+ Fast, minimalist and native app store for Perspicio OS.
+ Your apps. Your choice.
+ .
+ Cada aplicativo aparece uma única vez, com os formatos disponíveis (DEB e
+ Flatpak) logo abaixo do nome. Instala, remove e atualiza pelo PackageKit e
+ pela libflatpak, com autorização do Polkit, e mostra tudo o que vai mudar
+ antes de confirmar. Também organiza arquivos AppImage locais e os coloca
+ no menu de aplicativos.
+ .
+ Sem anúncios, sem rastreamento, sem contas. Instalar a PStore não remove o
+ Discover nem muda os aplicativos padrão.

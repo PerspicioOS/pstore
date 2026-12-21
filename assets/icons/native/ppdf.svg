@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- PPDF · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS) -->
+  <!-- Mesma linguagem do Fine, do Iris e do Textus (folha com o canto dobrado, sombra suave,
+       borda clara de vidro e brilho no canto), em tons de vermelho: a cor que todo mundo já
+       associa a PDF. As letras são desenhadas com traços (não dependem de fonte). -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EE5A5F"/>
+      <stop offset="1" stop-color="#C9323B"/>
+    </linearGradient>
+    <linearGradient id="glyph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB0B2"/>
+      <stop offset="1" stop-color="#F7787C"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#4A0B12" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <!-- folha (canto superior direito dobrado) -->
+    <path d="M86 22 H156 L210 76 V204 Q210 234 180 234 H76 Q46 234 46 204 V52 Q46 22 76 22 Z"
+          fill="url(#back)"/>
+  </g>
+  <!-- borda de vidro -->
+  <path d="M86 23 H155.6 L209 76.4 V204 Q209 233 180 233 H76 Q47 233 47 204 V52 Q47 23 76 23 Z"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="2" stroke-linejoin="round"/>
+  <!-- dobra -->
+  <path d="M156 22 V60 Q156 76 172 76 H210 Z" fill="url(#glyph)"/>
+  <path d="M156 22 V60 Q156 76 172 76 H210" fill="none" stroke="#FFFFFF" stroke-opacity="0.45"
+        stroke-width="2" stroke-linejoin="round"/>
+  <!-- uma linha de texto discreta acima das letras -->
+  <line x1="75" y1="104" x2="135" y2="104" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="10"
+        stroke-linecap="round"/>
+  <!-- "PDF" em traços -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"
+     stroke-opacity="0.97">
+    <path d="M74 194 V136 H88 A15 15 0 0 1 88 166 H74"/>
+    <path d="M118 194 V136 H126 Q148 136 148 165 Q148 194 126 194 Z"/>
+    <path d="M163 194 V136 H183 M163 163 H179"/>
+  </g>
+  <!-- brilho -->
+  <ellipse cx="72" cy="48" rx="9" ry="5.5" fill="#FFFFFF" fill-opacity="0.55" transform="rotate(-30 72 48)"/>
+</svg>

@@ -1,0 +1,13 @@
+build/
+build-*/
+obj-*/
+debian/.debhelper/
+debian/pstore/
+debian/files
+debian/*.substvars
+debian/*.log
+debian/debhelper-build-stamp
+*.user
+*.autosave
+.qtcreator/
+.cache/
