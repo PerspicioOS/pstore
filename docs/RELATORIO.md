@@ -1,4 +1,31 @@
-# Relatório técnico — PStore 0.1.0
+# Relatório técnico — PStore
+
+## 0.1.1
+
+Compilada e testada num ambiente Ubuntu 25.04 em contêiner, com glibc 2.41, PackageKit 1.3.0, AppStream 1.0.4, Flatpak 1.16.0 e Qt do sistema 6.8.3. **Não foi um Debian 13.** O DEB foi compilado contra o Qt 6.8.2, a versão do Debian 13, e as dependências saíram com nomes e versões existentes nele.
+
+| Item | Resultado |
+|---|---|
+| Testes automáticos (agora 4 conjuntos, com o catálogo nativo) | Todos passam |
+| Instalar o DEB e atualizar por cima da 0.1.0 | Funcionou |
+| 12 apps nativos, com a versão lida do gerenciador de pacotes | Conferido com pacotes de teste, não com os reais |
+| Pacote antigo (`textus`) ainda instalado | Aparece e abre na linha do PText |
+| Pacote de outro autor chamado `pulse` | Não é confundido com o Pulse |
+| Atualizações do sistema | Com o PConfig, o botão executa `pconfig updates`; sem ele, a PStore continua atualizando |
+| Instalar e remover DEB pelo PackageKit 1.3 | Funcionou |
+| Serviço de pacotes que diz ter instalado sem instalar | A PStore confere e mostra a falha |
+| Abrir até a primeira imagem | 222 a 340 ms (5 aberturas), como na 0.1.0 |
+
+Pendências:
+
+- O ícone do PImage foi redesenhado a partir de uma captura do ícone instalado, porque o SVG original não está no repositório `pimage`.
+- Debian 13, Plasma, Wayland e os aplicativos nativos reais não foram testados aqui.
+
+O restante deste documento é da 0.1.0.
+
+---
+
+# PStore 0.1.0
 
 ## Ambiente de teste
 

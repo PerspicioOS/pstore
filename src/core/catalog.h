@@ -41,6 +41,7 @@ public:
     qint64 idForKey(const QString &key) const;
     // Aplicativo dono de um pacote DEB ou de uma referência Flatpak; vazio se for um componente
     QVariantMap appForRef(const QString &format, const QString &ref) const;
+    bool isInstalled(const QString &format, const QString &ref, const QString &scope = {}) const;
     QString installedVersion(const QString &format, const QString &ref, const QString &scope = {}) const;
 
     QString installedOrigin(const QString &format, const QString &ref) const;     // DEB: mantenedor

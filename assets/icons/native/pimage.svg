@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- PImage · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS), redesenhado a partir do ícone
+       instalado. Uma fotografia de paisagem: céu, sol e duas montanhas, com a sombra suave, a borda
+       clara de vidro e o brilho dos demais ícones. Contornos exatos, sem clipPath, que o
+       renderizador SVG do Qt não aplica. -->
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="28.0" x2="0" y2="228.0">
+      <stop offset="0" stop-color="#3C98E8"/>
+      <stop offset="1" stop-color="#2A78C4"/>
+    </linearGradient>
+    <linearGradient id="far" gradientUnits="userSpaceOnUse" x1="0" y1="98.0" x2="0" y2="228.0">
+      <stop offset="0" stop-color="#7AD0FF"/>
+      <stop offset="1" stop-color="#3FA7F8"/>
+    </linearGradient>
+    <linearGradient id="near" gradientUnits="userSpaceOnUse" x1="0" y1="136.0" x2="0" y2="228.0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D8EBFF"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0B2A4A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect filter="url(#shadow)" x="20" y="28" width="216" height="200" rx="48" fill="url(#sky)"/>
+  <!-- montanha ao fundo -->
+  <path fill="url(#far)" d="M113.0 167.9 L160.5 108.1 Q167.5 98.0 174.5 108.1 L234.0 193.7 A48 48 0 0 1 188.0 228.0 L173.3 228.0 Z"/>
+  <!-- montanha da frente -->
+  <path fill="url(#near)" d="M24.9 201.0 L81.0 143.2 Q88.0 136.0 95.0 143.2 L177.3 228.0 L68.0 228.0 A48 48 0 0 1 24.9 201.0 Z"/>
+  <!-- sol -->
+  <circle cx="96.0" cy="92.0" r="21.0" fill="#F8FBFF"/>
+  <!-- borda de vidro -->
+  <rect x="21" y="29" width="214" height="198" rx="47" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2"/>
+  <!-- brilho -->
+  <ellipse cx="58" cy="56" rx="10" ry="6" fill="#FFFFFF" fill-opacity="0.55" transform="rotate(-30 58 56)"/>
+</svg>

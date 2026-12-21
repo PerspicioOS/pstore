@@ -3,6 +3,7 @@
 #pragma once
 
 #include "core/catalog.h"
+#include "core/nativecatalog.h"
 
 #include <QFileSystemWatcher>
 #include <QObject>
@@ -61,7 +62,7 @@ public:
     QVariantMap current() const;
     int queued() const { return int(m_queue.size()); }
     QVariantList updates() const { return m_updates; }
-    int updateCount() const { return int(m_updates.size()); }
+    int updateCount() const { return m_updateCount; }       // só o que a PStore atualiza
     bool checkingUpdates() const { return m_checking > 0; }
     QString updatesError() const { return m_updatesError; }
     bool updatesChecked() const { return m_updatesChecked; }
@@ -89,6 +90,7 @@ public:
     Q_INVOKABLE void cancelCurrent();
 
     Q_INVOKABLE void launch(const QString &name, const QVariantMap &offer);
+    Q_INVOKABLE void openSystemUpdates();                    // no PConfig
     Q_INVOKABLE void refresh(bool interactive = true);       // baixa os catálogos de novo
     Q_INVOKABLE void checkUpdates();
     Q_INVOKABLE void loadSources();
@@ -107,6 +109,7 @@ signals:
     void notify(const QString &message);
 
 private:
+    static const NativeCatalog &nativeCatalog();
     struct Operation
     {
         QString title;                       // "Instalando VLC"
@@ -145,6 +148,7 @@ private:
     bool m_preparing = false;
     int m_prepareSerial = 0;
     int m_revision = 0;
+    QList<Operation> m_unconfirmed;         // terminadas segundo o serviço, a conferir no sistema
     QList<Operation> m_pending;             // aguardando a confirmação do usuário
     QList<Operation> m_queue;
     Operation m_current;
@@ -152,6 +156,7 @@ private:
     QPointer<PkTransaction> m_pk;
     QPointer<BackendProcess> m_process;
     QVariantList m_updates, m_debUpdates, m_flatpakUpdates;
+    int m_updateCount = 0;
     int m_checking = 0;
     bool m_updatesChecked = false;
     QString m_updatesError;

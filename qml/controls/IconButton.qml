@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Perspicio OS
-// Mesmo desenho do IconButton do Audire e do ToolbarButton da Perspicio UI (34 × 34, raio 10).
+// Mesmo desenho do IconButton do PMedia e do ToolbarButton da Perspicio UI (34 × 34, raio 10).
 import QtQuick
 import Perspicio.UI
 

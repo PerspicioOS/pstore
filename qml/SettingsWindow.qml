@@ -7,7 +7,7 @@ import QtQuick.Layouts
 import PStore
 import Perspicio.UI
 
-// Configurações, no mesmo padrão do Audire. Tudo é salvo na hora.
+// Configurações, no mesmo padrão do PMedia. Tudo é salvo na hora.
 GlassWindow {
     id: settings
 

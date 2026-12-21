@@ -16,7 +16,7 @@ Files: src/app/singleinstance.* src/app/iconprovider.* qml/controls/SettingRow.q
  assets/icons/native/*
 Copyright: 2026 Perspicio OS
 License: MIT
-Comment: Vindos do Fine, do Vox, do Textus, do Audire e dos demais aplicativos
+Comment: Vindos do Fine, do Vox, do PText, do PMedia e dos demais aplicativos
  do Perspicio OS (mesmo autor, mesma licença).
 
 License: MIT

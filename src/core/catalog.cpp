@@ -248,6 +248,17 @@ QVariantMap CatalogDb::appForRef(const QString &format, const QString &ref) cons
     return {{u"id"_s, q.value(0)}, {u"key"_s, q.value(1)}, {u"name"_s, q.value(2)}, {u"icon"_s, q.value(3)}, {u"version"_s, q.value(4)}};
 }
 
+bool CatalogDb::isInstalled(const QString &format, const QString &ref, const QString &scope) const
+{
+    // A versão pode ser vazia num Flatpak: confere a presença, não a versão
+    QSqlQuery q(m_db);
+    q.prepare(u"SELECT 1 FROM installed WHERE format=? AND ref=? AND scope=?"_s);
+    q.addBindValue(format);
+    q.addBindValue(ref);
+    q.addBindValue(scope + ""_L1);
+    return q.exec() && q.next();
+}
+
 QString CatalogDb::installedVersion(const QString &format, const QString &ref, const QString &scope) const
 {
     QSqlQuery q(m_db);

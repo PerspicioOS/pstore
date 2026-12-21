@@ -9,7 +9,7 @@ class QLocalServer;
 class QLocalSocket;
 
 // Uma só janela da PStore por usuário: abrir de novo traz a janela existente para a frente e
-// entrega o pedido a ela (mesmo padrão do Textus e do Audire).
+// entrega o pedido a ela (mesmo padrão do PText e do PMedia).
 //
 // A conversa é por um soquete local em $XDG_RUNTIME_DIR, só do próprio usuário. Passam por ele
 // apenas o caminho de um AppImage a analisar ou o identificador de um já importado.

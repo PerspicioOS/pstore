@@ -32,6 +32,11 @@
     <binary>pstore</binary>
   </provides>
   <releases>
+    <release version="0.1.1" date="2026-12-21">
+      <description>
+        <p>Updated native applications catalog; system updates now open in PConfig.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-20">
       <description>
         <p>First version.</p>

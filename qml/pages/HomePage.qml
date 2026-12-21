@@ -93,7 +93,7 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: 10
                         size: 48
-                        icon: "qrc:/pstore/icons/native/" + nativeApp.modelData.package + ".svg"
+                        icon: nativeApp.modelData.icon
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter

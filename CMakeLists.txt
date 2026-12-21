@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PStore VERSION 0.1.0 LANGUAGES CXX)
+project(PStore VERSION 0.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,7 @@ endif()
 # ---------- Núcleo: catálogo, PackageKit, AppImages (sem interface) ----------
 add_library(pstorecore STATIC
     src/core/catalog.h src/core/catalog.cpp
+    src/core/nativecatalog.h src/core/nativecatalog.cpp
     src/core/packagekit.h src/core/packagekit.cpp
     src/core/backendprocess.h src/core/backendprocess.cpp
     src/core/appimagefile.h src/core/appimagefile.cpp
@@ -68,11 +69,10 @@ qt_add_qml_module(pstore
         qml/controls/PageScroll.qml qml/controls/SectionTitle.qml
         qml/controls/OptionSelector.qml qml/controls/SettingRow.qml qml/controls/SettingSwitch.qml
 )
+# Um arquivo por aplicativo nativo, com o nome do pacote (veja src/core/nativecatalog.cpp)
+file(GLOB NATIVE_ICONS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons/native/*.svg")
 qt_add_resources(pstore icons PREFIX "/pstore/icons" BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons"
-    FILES assets/icons/pstore.svg
-        assets/icons/native/fine.svg assets/icons/native/iris.svg assets/icons/native/vox.svg
-        assets/icons/native/textus.svg assets/icons/native/audire.svg assets/icons/native/ppdf.svg
-        assets/icons/native/pshot.svg assets/icons/native/pstore.svg)
+    FILES assets/icons/pstore.svg ${NATIVE_ICONS})
 qt_add_resources(pstore data PREFIX "/pstore" BASE "${CMAKE_CURRENT_SOURCE_DIR}/data" FILES data/native.json)
 target_include_directories(pstore PRIVATE src src/app)
 target_link_libraries(pstore PRIVATE pstorecore Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick

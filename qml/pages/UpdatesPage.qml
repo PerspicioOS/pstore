@@ -21,7 +21,7 @@ Item {
 
     EmptyState {
         anchors.fill: parent
-        visible: Store.updateCount === 0
+        visible: Store.updates.length === 0
         title: Store.checkingUpdates || !Store.updatesChecked ? qsTr("Verificando atualizações…")
              : Store.updatesError !== "" ? qsTr("Não foi possível verificar tudo") : qsTr("Tudo atualizado")
         message: Store.checkingUpdates || !Store.updatesChecked ? ""
@@ -35,18 +35,18 @@ Item {
     PageScroll {
         id: scroll
         anchors.fill: parent
-        visible: Store.updateCount > 0
+        visible: Store.updates.length > 0
         RowLayout {
             width: parent.width
             spacing: 8
             Text {
                 Layout.fillWidth: true
-                text: Store.refreshing || Store.checkingUpdates ? qsTr("Verificando…") : (Store.updateCount === 1 ? qsTr("1 atualização disponível") : qsTr("%1 atualizações disponíveis").arg(Store.updateCount))
+                text: Store.refreshing || Store.checkingUpdates ? qsTr("Verificando…") : (Store.updateCount === 0 ? qsTr("Aplicativos atualizados") : Store.updateCount === 1 ? qsTr("1 atualização disponível") : qsTr("%1 atualizações disponíveis").arg(Store.updateCount))
                 color: Theme.subtext
                 font.pixelSize: Theme.fontSmall
             }
             ActionButton { text: qsTr("Verificar de novo"); available: !Store.refreshing; onClicked: Store.refresh(true) }
-            ActionButton { text: qsTr("Atualizar tudo"); primary: true; available: !Store.preparing; onClicked: Store.prepareUpdate(Store.updates) }
+            ActionButton { text: qsTr("Atualizar tudo"); primary: true; visible: Store.updateCount > 0; available: !Store.preparing; onClicked: Store.prepareUpdate(Store.updates) }
         }
         Text {
             width: parent.width
@@ -70,9 +70,9 @@ Item {
                 clickable: !row.modelData.system && row.modelData.appId !== undefined
                 onClicked: page.appClicked(row.modelData.appId)
                 ActionButton {
-                    text: row.busy ? qsTr("Em andamento…") : qsTr("Atualizar")
-                    available: !row.busy && !Store.preparing
-                    onClicked: Store.prepareUpdate([row.modelData])
+                    text: row.modelData.external ? qsTr("Abrir no PConfig") : row.busy ? qsTr("Em andamento…") : qsTr("Atualizar")
+                    available: row.modelData.external === true || (!row.busy && !Store.preparing)
+                    onClicked: row.modelData.external ? Store.openSystemUpdates() : Store.prepareUpdate([row.modelData])
                 }
             }
         }

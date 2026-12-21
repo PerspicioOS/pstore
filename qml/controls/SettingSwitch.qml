@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Perspicio OS
-// Cópia idêntica do componente do Vox, do Textus e do Audire (qml/controls). Candidato à Perspicio UI: quando
+// Cópia idêntica do componente do Vox, do PText e do PMedia (qml/controls). Candidato à Perspicio UI: quando
 // entrar na biblioteca, este arquivo deve ser apagado.
 import QtQuick
 import Perspicio.UI

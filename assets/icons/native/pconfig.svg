@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- PConfig · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS) -->
+  <!-- Mesma linguagem dos ícones do Perspicio (sombra suave, borda clara de vidro e brilho no
+       alto): três controles deslizantes sobre vidro grafite azulado. -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7C8DA6"/>
+      <stop offset="1" stop-color="#37445A"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="on" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="190">
+      <stop offset="0" stop-color="#7AD0FF"/>
+      <stop offset="1" stop-color="#3DA6F7"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#shadow)">
+    <rect x="24" y="24" width="208" height="208" rx="50" fill="url(#back)"/>
+  </g>
+  <path d="M74 25 H182 Q231 25 231 74 V112 Q128 92 25 112 V74 Q25 25 74 25 Z" fill="url(#shine)"/>
+  <rect x="25" y="25" width="206" height="206" rx="49" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="2"/>
+  <g fill="none" stroke-linecap="round" stroke-width="14">
+    <path d="M66 84 H190 M66 128 H190 M66 172 H190" stroke="#FFFFFF" stroke-opacity="0.30"/>
+    <path d="M66 84 H150 M66 128 H94 M66 172 H128" stroke="url(#on)"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="154" cy="84" r="17"/>
+    <circle cx="98" cy="128" r="17"/>
+    <circle cx="132" cy="172" r="17"/>
+  </g>
+</svg>

@@ -10,7 +10,7 @@ A Perspicio UI (`qml6-module-perspicio-ui`) precisa estar instalada. Depois, na 
 
 ```sh
 ./build-deb.sh
-sudo apt install ../pstore_0.1.0_amd64.deb
+sudo apt install ../pstore_0.1.1_amd64.deb
 ```
 
 Na primeira vez, clique em **Atualizar catálogos**. O pacote `appstream` faz o APT baixar a lista de aplicativos; os ícones vêm do `apt-config-icons`.
@@ -34,8 +34,10 @@ O Flathub só é adicionado se você pedir, em **⋯ › Fontes de aplicativos**
 | `src/core` | Catálogo, PackageKit (D-Bus) e AppImages, sem interface |
 | `src/app` | Ponte com o QML: operações, listas, configurações |
 | `qml` | Interface, com a Perspicio UI |
-| `data/native.json` | Catálogo dos apps nativos |
+| `data/native.json` | Catálogo dos apps nativos, lido por `src/core/nativecatalog`. Não guarda versões. Ícone: `assets/icons/native/<pacote>.svg` |
 
 **Repositório próprio no futuro:** quando houver um repositório APT assinado cuja origem contenha “perspicio”, com metadados AppStream, a instalação dos apps nativos é liberada sozinha.
+
+**PStore e PConfig:** a PStore cuida dos aplicativos; as atualizações do sistema são abertas no PConfig quando ele está instalado.
 
 Licença MIT. Testes, desempenho e limitações: [docs/RELATORIO.md](docs/RELATORIO.md).

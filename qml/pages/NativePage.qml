@@ -5,7 +5,7 @@ import QtQuick
 import PStore
 import Perspicio.UI
 
-// Aplicativos do Perspicio OS, de um catálogo local (data/native.json)
+// Aplicativos do Perspicio OS, do catálogo local (src/core/nativecatalog)
 PageScroll {
     id: page
 
@@ -23,7 +23,7 @@ PageScroll {
             id: row
             required property var modelData
             width: page.width - 36
-            icon: "qrc:/pstore/icons/native/" + row.modelData.package + ".svg"
+            icon: row.modelData.icon
             title: row.modelData.name
             subtitle: row.modelData.description
             Text {

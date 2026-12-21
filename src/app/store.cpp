@@ -138,13 +138,24 @@ void Store::readInstalled()
     m_readingInstalled = true;
     BackendProcess::start({u"installed"_s}, this, [this](const QJsonObject &m) {
         m_readingInstalled = false;
-        if (m.value("event"_L1) == "installed"_L1 && m_db.setInstalled(m)) {
+        const bool updated = m.value("event"_L1) == "installed"_L1 && m_db.setInstalled(m);
+        if (updated) {
             ++m_revision;
             emit catalogChanged();
         }
         if (m_readInstalledAgain) {
             m_readInstalledAgain = false;
             readInstalled();
+            return;                         // a leitura nova confere as operações pendentes
+        }
+        // O serviço disse que terminou; o que vale é o estado real do sistema
+        const QList<Operation> finished = std::exchange(m_unconfirmed, {});
+        for (const Operation &op : finished) {
+            const bool present = m_db.isInstalled(op.format, op.names.value(0), op.scope);
+            if (updated && present != (op.kind == "install"_L1))
+                emit failed(tr("Falha: %1").arg(op.title), tr("O serviço de pacotes informou que terminou, mas nada mudou no sistema. Tente de novo."), {});
+            else
+                emit notify(op.doneText);
         }
     });
 }
@@ -200,30 +211,20 @@ QStringList Store::highlights() const
             u"com.calibre_ebook.calibre"_s};
 }
 
+const NativeCatalog &Store::nativeCatalog()
+{
+    static const NativeCatalog catalog = [] {
+        QFile f(u":/pstore/native.json"_s);
+        return NativeCatalog(f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray());
+    }();
+    return catalog;
+}
+
 QVariantList Store::nativeApps() const
 {
-    static const QJsonArray catalog = [] {
-        QFile f(u":/pstore/native.json"_s);
-        return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value("apps"_L1).toArray() : QJsonArray();
-    }();
     QVariantList out;
-    for (const QJsonValue &v : catalog) {
-        QVariantMap app = v.toObject().toVariantMap();
-        const QString package = app.value(u"package"_s).toString();
-        // Um pacote do Debian com o mesmo nome não é o aplicativo do Perspicio OS
-        const QString version = m_db.isOpen() ? m_db.installedVersion(u"deb"_s, package) : QString();
-        const bool installed = !version.isEmpty() && m_db.installedOrigin(u"deb"_s, package).contains("Perspicio"_L1);
-        app[u"installed"_s] = installed;
-        app[u"installedVersion"_s] = installed ? version : QString();
-        app[u"desktopId"_s] = QString(package + u".desktop"_s);
-        app[u"format"_s] = u"deb"_s;
-        app[u"ref"_s] = package;
-        app[u"scope"_s] = QString();
-        // Pronto para o futuro repositório assinado: quando ele existir entre as fontes, o
-        // catálogo passa a oferecer o pacote e a instalação é liberada sozinha
-        app[u"available"_s] = m_db.isOpen() && m_db.hasOffer(package, u"perspicio"_s);
-        out.append(app);
-    }
+    for (const NativeCatalog::App &app : nativeCatalog().apps())
+        out.append(nativeCatalog().state(app, m_db));
     return out;
 }
 
@@ -404,9 +405,11 @@ void Store::prepareInstall(const QString &name, const QVariantMap &offer)
                          [=, this](const PkTransaction::Result &r) mutable {
         if (serial != m_prepareSerial)
             return;
+        // App nativo: só serve o pacote do repositório do Perspicio OS, não um de mesmo nome do Debian
+        const QString origin = offer.value(u"requiredOrigin"_s).toString();
         PkPackage package;
         for (const PkPackage &p : r.packages)
-            if (p.name() == ref)
+            if (p.name() == ref && (origin.isEmpty() || p.origin().contains(origin, Qt::CaseInsensitive)))
                 package = p;
         if (package.id.isEmpty()) {
             setPreparing(false);
@@ -489,6 +492,8 @@ void Store::prepareUpdate(const QVariantList &items)
     QStringList names;
     for (const QVariant &v : items) {
         const QVariantMap m = v.toMap();
+        if (m.value(u"external"_s).toBool())
+            continue;                 // atualizações do sistema: ficam com o PConfig
         const QString name = m.value(u"name"_s).toString();
         names << name;
         const QStringList ids = m.value(u"ids"_s).toStringList();
@@ -505,6 +510,8 @@ void Store::prepareUpdate(const QVariantList &items)
             op.names << ids;
         }
     }
+    if (names.isEmpty())
+        return;
     const bool one = names.size() == 1;
     const QString title = one ? tr("Atualizar %1?").arg(names.first()) : tr("Atualizar tudo?");
     QList<Operation> ops;
@@ -636,11 +643,15 @@ void Store::cancelCurrent()
 
 void Store::finishCurrent(bool ok, bool cancelled, const QString &error, const QString &details, bool restart)
 {
-    const Operation op = m_current;
+    Operation op = m_current;
+    if (restart)
+        op.doneText = tr("%1 Reinicie o computador para concluir.").arg(op.doneText);
     m_running = false;
     m_current = {};
-    if (ok)
-        emit notify(restart ? tr("%1 Reinicie o computador para concluir.").arg(op.doneText) : op.doneText);
+    if (ok && (op.kind == "install"_L1 || op.kind == "remove"_L1))
+        m_unconfirmed.append(op);           // só anuncia depois de conferir (veja readInstalled)
+    else if (ok)
+        emit notify(op.doneText);
     else if (cancelled)
         emit notify(tr("Operação cancelada."));
     else
@@ -700,6 +711,9 @@ void Store::checkUpdates()
             system[u"ids"_s] = ids;
             system[u"components"_s] = names;
             system[u"security"_s] = security;
+            // A PStore cuida dos aplicativos; o sistema é do PConfig. Sem ele instalado, a PStore
+            // continua atualizando tudo, para ninguém ficar sem correções de segurança
+            system[u"external"_s] = nativeCatalog().isInstalled(u"pconfig"_s, m_db);
             m_debUpdates.append(system);
         }
         updatesFinished();
@@ -742,6 +756,7 @@ void Store::updatesFinished()
     m_checking = 0;
     m_updatesChecked = true;
     m_updates = m_debUpdates + m_flatpakUpdates;
+    m_updateCount = int(std::count_if(m_updates.cbegin(), m_updates.cend(), [](const QVariant &v) { return !v.toMap().value(u"external"_s).toBool(); }));
     // Aplicativos em ordem alfabética, componentes por último
     std::stable_sort(m_updates.begin(), m_updates.end(), [](const QVariant &a, const QVariant &b) {
         const QVariantMap x = a.toMap(), y = b.toMap();
@@ -853,6 +868,12 @@ void Store::prepareEnableRemote(const QVariantMap &source, bool enabled)
 }
 
 // ---------- Abrir ----------
+
+void Store::openSystemUpdates()
+{
+    if (!QProcess::startDetached(u"pconfig"_s, {u"updates"_s}))
+        emit failed(tr("Não foi possível abrir o PConfig"), tr("Abra as Configurações do sistema pelo menu de aplicativos."), {});
+}
 
 void Store::launch(const QString &name, const QVariantMap &offer)
 {

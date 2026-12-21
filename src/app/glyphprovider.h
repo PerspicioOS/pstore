@@ -4,7 +4,7 @@
 
 #include <QQuickImageProvider>
 
-// Ícones de traço da PStore (mesma linguagem do MediaIcon do Audire: grade de 24 × 24, traço
+// Ícones de traço da PStore (mesma linguagem do MediaIcon do PMedia: grade de 24 × 24, traço
 // arredondado de 1,8), na cor do tema: "image://glyph/nome/RRGGBB". Independem do tema de
 // ícones instalado e servem tanto aos botões quanto à barra lateral da Perspicio UI.
 class GlyphProvider : public QQuickImageProvider

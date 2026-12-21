@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2026 Perspicio OS (origem: Fine e Audire)
+// Copyright (c) 2026 Perspicio OS (origem: Fine e PMedia)
 #include "iconprovider.h"
 
 #include <QIcon>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <!-- PStore · ícone oficial (MIT, Copyright (c) 2026 Perspicio OS) -->
-  <!-- Mesma linguagem do Fine, do Iris e do Audire: azul do Perspicio, sombra suave, borda clara
+  <!-- Mesma linguagem do Fine, do PImage e do PMedia: azul do Perspicio, sombra suave, borda clara
        de vidro e brilho no canto. Uma sacola com quatro pequenos quadrados: os aplicativos. -->
   <defs>
     <linearGradient id="bag" x1="0" y1="0" x2="0.6" y2="1">
