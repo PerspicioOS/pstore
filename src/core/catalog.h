@@ -45,7 +45,6 @@ public:
     QString installedVersion(const QString &format, const QString &ref, const QString &scope = {}) const;
 
     QString installedOrigin(const QString &format, const QString &ref) const;     // DEB: mantenedor
-    bool hasOffer(const QString &package, const QString &originContains) const;
 
     // Grava o que está instalado (saída de "pstore-backend installed") e acrescenta os
     // aplicativos instalados que não estão em nenhum catálogo

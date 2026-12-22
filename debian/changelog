@@ -1,3 +1,13 @@
+pstore (0.1.2) unstable; urgency=medium
+
+  * Apps nativos consultam o repositório oficial do Perspicio OS pelo
+    PackageKit: instalar, atualizar, remover e abrir conforme o estado real.
+  * Origem oficial mostrada como "Perspicio OS".
+  * Disponibilidade do repositório lida das listas do APT pelo campo Origin;
+    corrige o aviso de lista não baixada com todos os nativos instalados.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Mon, 21 Dec 2026 21:00:00 -0300
+
 pstore (0.1.1) unstable; urgency=medium
 
   * Catálogo nativo atualizado e isolado num módulo próprio: PImage, PText e

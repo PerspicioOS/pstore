@@ -278,15 +278,6 @@ QString CatalogDb::installedOrigin(const QString &format, const QString &ref) co
     return q.exec() && q.next() ? q.value(0).toString() : QString();
 }
 
-bool CatalogDb::hasOffer(const QString &package, const QString &originContains) const
-{
-    QSqlQuery q(m_db);
-    q.prepare(u"SELECT 1 FROM offers WHERE format='deb' AND local=0 AND ref=? AND instr(lower(origin), ?) > 0"_s);
-    q.addBindValue(package);
-    q.addBindValue(originContains.toLower());
-    return q.exec() && q.next();
-}
-
 bool CatalogDb::setInstalled(const QJsonObject &message)
 {
     if (!isOpen() || !m_db.transaction())

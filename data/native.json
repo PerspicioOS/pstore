@@ -1,6 +1,8 @@
 {
-  "comment": "Catálogo dos aplicativos nativos do Perspicio OS, lido só por src/core/nativecatalog. Não leva versões: a instalada vem do gerenciador de pacotes e a disponível, do repositório. 'formerPackages' são nomes antigos do mesmo aplicativo, aceitos enquanto o pacote novo não estiver instalado.",
-  "origin": "perspicio",
+  "comment": "Catálogo dos aplicativos nativos do Perspicio OS, lido só por src/core/nativecatalog. Não leva versões: a instalada e a disponível vêm do gerenciador de pacotes. 'origin' identifica o repositório oficial na origem informada pelo PackageKit (Origin: Perspicio OS -> perspicio_os-<suite>-<componente>). 'formerPackages' são nomes antigos do mesmo aplicativo, aceitos enquanto o pacote novo não estiver instalado.",
+  "origin": "perspicio_os",
+  "originLabel": "Perspicio OS",
+  "aptOrigin": "Perspicio OS",
   "apps": [
     { "package": "fine", "name": "Fine", "id": "org.perspicioos.fine", "executable": "fine", "desktopId": "fine.desktop",
       "description": "Gerenciador de arquivos simples e leve", "repository": "https://github.com/PerspicioOS/fine" },

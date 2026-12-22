@@ -139,6 +139,7 @@ void Store::readInstalled()
     BackendProcess::start({u"installed"_s}, this, [this](const QJsonObject &m) {
         m_readingInstalled = false;
         const bool updated = m.value("event"_L1) == "installed"_L1 && m_db.setInstalled(m);
+        loadNative();
         if (updated) {
             ++m_revision;
             emit catalogChanged();
@@ -224,8 +225,101 @@ QVariantList Store::nativeApps() const
 {
     QVariantList out;
     for (const NativeCatalog::App &app : nativeCatalog().apps())
-        out.append(nativeCatalog().state(app, m_db));
+        out.append(nativeCatalog().state(app, m_db, m_nativeRepoPackages));
     return out;
+}
+
+// O que o repositório do Perspicio OS oferece. Sem rede e sem versões fixas no código:
+// - as listas que o APT baixou e conferiu dizem se o repositório está disponível (campo Origin);
+// - o PackageKit diz o candidato de cada pacote. Quando a versão do repositório já está instalada,
+//   ele devolve só o pacote instalado: isso não significa que o repositório esteja indisponível.
+void Store::loadNative()
+{
+    if (m_loadingNative) {
+        m_loadNativeAgain = true;
+        return;
+    }
+    m_loadingNative = true;
+    PkTransaction::start(u"Resolve"_s, {QVariant::fromValue(Pk::FilterArch), nativeCatalog().packageNames()}, false, this,
+                         [this](const PkTransaction::Result &r) {
+        m_loadingNative = false;
+        const NativeCatalog::AptIndex index = nativeCatalog().readAptLists(u"/var/lib/apt/lists"_s);
+        NativeCatalog::RepoPackages found;
+        for (const PkPackage &p : r.packages) {
+            if (p.info == Pk::Installed)
+                continue;
+            // Origem informada pelo PackageKit ou, se ela vier em outro formato, a versão publicada
+            // nas listas do repositório
+            if (nativeCatalog().isOfficialOrigin(p.origin()) || index.lists(p.name(), p.version()))
+                found.insert(p.name(), {p.id, p.version()});
+        }
+        m_nativeRepoPackages = found;
+        m_nativeRepoError.clear();
+        if (!r.ok) {
+            m_nativeRepo = u"error"_s;
+            m_nativeRepoError = r.error;
+        } else if (index.found || !found.isEmpty()) {
+            m_nativeRepo = u"ready"_s;
+        } else {
+            // Nada oferecido: ou o repositório não está nas fontes, ou a lista dele ainda não foi
+            // baixada (sem conexão, servidor fora do ar, assinatura recusada pelo APT)
+            bool configured = false;
+            const QFileInfoList files = QDir(u"/etc/apt/sources.list.d"_s).entryInfoList({u"*.list"_s, u"*.sources"_s}, QDir::Files)
+                                      + QFileInfoList{QFileInfo(u"/etc/apt/sources.list"_s)};
+            for (const QFileInfo &info : files) {
+                QFile f(info.filePath());
+                if (f.open(QIODevice::ReadOnly) && aptSourceMentions(QString::fromUtf8(f.read(256 * 1024)))) {
+                    configured = true;
+                    break;
+                }
+            }
+            m_nativeRepo = configured ? u"empty"_s : u"absent"_s;
+        }
+        ++m_nativeRevision;
+        emit nativeChanged();
+        if (std::exchange(m_loadNativeAgain, false))
+            loadNative();
+    });
+}
+
+// Linhas ativas que apontam para o repositório do Perspicio OS (formato antigo e deb822)
+bool Store::aptSourceMentions(const QString &text)
+{
+    // Cada bloco deb822 vale inteiro: "Enabled: no" pode vir antes ou depois de "URIs:"
+    bool enabled = true, mentions = false;
+    const QStringList lines = (text + u"\n\n"_s).split(u'\n');
+    for (QString line : lines) {
+        line = line.trimmed();
+        if (line.isEmpty()) {
+            if (enabled && mentions)
+                return true;
+            enabled = true;
+            mentions = false;
+            continue;
+        }
+        if (line.startsWith(u'#'))
+            continue;
+        if (line.startsWith("Enabled:"_L1, Qt::CaseInsensitive))
+            enabled = !line.mid(8).trimmed().startsWith("no"_L1, Qt::CaseInsensitive);
+        else if ((line.startsWith("deb "_L1) || line.startsWith("deb\t"_L1)) && line.contains("perspicio"_L1, Qt::CaseInsensitive))
+            return true;                                   // formato de uma linha
+        else if (line.startsWith("URIs:"_L1, Qt::CaseInsensitive) && line.contains("perspicio"_L1, Qt::CaseInsensitive))
+            mentions = true;
+    }
+    return false;
+}
+
+void Store::prepareNativeUpdate(const QVariantMap &app)
+{
+    // Pacote com o nome antigo (iris, textus, audire): o novo o substitui por meio da instalação
+    if (app.value(u"replaces"_s).toBool()) {
+        QVariantMap offer = app;
+        offer[u"ref"_s] = app.value(u"package"_s);
+        prepareInstall(app.value(u"name"_s).toString(), offer);
+        return;
+    }
+    prepareUpdate({QVariantMap{{u"name"_s, app.value(u"name"_s)}, {u"format"_s, u"deb"_s},
+                               {u"ids"_s, QStringList{app.value(u"updateId"_s).toString()}}}});
 }
 
 // ---------- Informações sob demanda ----------
@@ -261,7 +355,7 @@ void Store::loadOfferInfo(const QVariantMap &offer)
             return;
         }
         info[u"version"_s] = shown.version();
-        info[u"origin"_s] = shown.origin();
+        info[u"origin"_s] = originLabel(shown.origin());
         const bool isInstalled = available.id.isEmpty();
         PkTransaction::start(u"GetDetails"_s, {QStringList{shown.id}}, false, this,
                              [this, id, info, isInstalled](const PkTransaction::Result &d) mutable {
@@ -424,7 +518,7 @@ void Store::prepareInstall(const QString &name, const QVariantMap &offer)
                 emit failed(tr("A instalação foi bloqueada"), tr("Instalar %1 removeria «%2», que é essencial para o sistema.").arg(name, p), {});
                 return;
             }
-            ask(title, tr("Formato DEB, versão %1, de %2.").arg(package.version(), package.origin().isEmpty() ? tr("APT") : package.origin()),
+            ask(title, tr("Formato DEB, versão %1, de %2.").arg(package.version(), package.origin().isEmpty() ? tr("APT") : originLabel(package.origin())),
                 items, tr("Instalar"), !removed.isEmpty(), {op});
         });
     });
@@ -694,7 +788,13 @@ void Store::checkUpdates()
         for (const PkPackage &p : r.packages) {
             if (p.info == Pk::Blocked)
                 continue;
-            const QVariantMap app = m_db.appForRef(u"deb"_s, p.name());
+            QVariantMap app = m_db.appForRef(u"deb"_s, p.name());
+            for (const NativeCatalog::App &native : nativeCatalog().apps()) {
+                if (native.package == p.name() || native.formerPackages.contains(p.name())) {
+                    app[u"name"_s] = native.name;
+                    app[u"icon"_s] = nativeCatalog().state(native, m_db, {}).value(u"icon"_s);
+                }
+            }
             if (app.isEmpty()) {
                 ids << p.id;
                 names << p.name();

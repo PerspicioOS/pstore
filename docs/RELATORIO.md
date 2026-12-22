@@ -1,5 +1,38 @@
 # Relatório técnico — PStore
 
+## 0.1.2
+
+Mesmo ambiente da 0.1.1 (Ubuntu 25.04 em contêiner, PackageKit 1.3.0, DEB compilado contra o Qt 6.8.2). O repositório real `perspicio-apt` foi servido localmente, com a chave oficial em `Signed-By`, porque o endereço `perspicioos.github.io` não é acessível daqui. A assinatura foi conferida (`Good signature`) e a origem informada pelo PackageKit foi `perspicio_os-alpha-main`.
+
+| Item | Resultado |
+|---|---|
+| Testes automáticos (4 conjuntos) | Todos passam |
+| Repositório fora das fontes | Aviso “não está entre as fontes”; nada para instalar |
+| Configurado, sem lista e sem conexão | Aviso com “Atualizar catálogos”; erro claro ao tentar; nada muda |
+| Conexão de volta | Aviso some; versões e origem “Perspicio OS” aparecem |
+| Instalar PCalc (pacote real, assinado) | Funcionou |
+| PImage sobre o Iris instalado | Confirmação mostra o Iris sendo removido; funcionou |
+| Atualizar Pulse 0.0.9 → 0.1.0 | Funcionou; listado como aplicativo, enquanto o sistema foi para “Abrir no PConfig” |
+| Abrir e remover PCalc | Funcionou |
+
+### Correção antes da publicação
+
+Problema: com todos os aplicativos nativos já instalados na versão do repositório, a seção dizia que a lista não tinha sido baixada. Causa: nesse caso o PackageKit devolve só o pacote instalado, e a PStore contava apenas os pacotes ainda não instalados. Sem nenhum, ela concluía que o repositório não respondia. URL, Suite e Codename não participavam do erro.
+
+Correção: o estado do repositório vem das listas em `/var/lib/apt/lists`. O APT só grava essas listas depois de conferir a assinatura. O repositório é reconhecido pelo campo `Origin: Perspicio OS` do `InRelease`, e os `Packages` do mesmo repositório dão as versões publicadas. Um pacote oferecido pelo PackageKit é aceito se a origem for a oficial ou se a versão dele constar nessas listas.
+
+| Situação | Resultado |
+|---|---|
+| Todos os nativos instalados e atualizados | Sem aviso; Abrir e Remover |
+| PCalc não instalado | “Perspicio OS · 0.1.0” e Instalar |
+| Pulse 0.0.9 instalado | “0.0.9 → 0.1.0” e Atualizar |
+| Listas apagadas | Aviso de lista não baixada; “Atualizar catálogos” baixa a lista e o aviso some |
+| Fonte com `Enabled: no` depois de `URIs:` | Aviso de repositório fora das fontes |
+
+Limitação: listas guardadas compactadas (`Acquire::GzipIndexes`, comum em contêineres e incomum no desktop) não são lidas. Nesse caso vale só a origem informada pelo PackageKit, e o estado do repositório continua correto quando há algo a instalar.
+
+Limitação: um repositório adicionado pelo administrador com o mesmo campo Origin seria tratado como oficial. A PStore não acrescenta fontes, e o APT só aceita listas com assinatura válida.
+
 ## 0.1.1
 
 Compilada e testada num ambiente Ubuntu 25.04 em contêiner, com glibc 2.41, PackageKit 1.3.0, AppStream 1.0.4, Flatpak 1.16.0 e Qt do sistema 6.8.3. **Não foi um Debian 13.** O DEB foi compilado contra o Qt 6.8.2, a versão do Debian 13, e as dependências saíram com nomes e versões existentes nele.

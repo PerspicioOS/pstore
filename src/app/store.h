@@ -43,6 +43,10 @@ class Store : public QObject
     Q_PROPERTY(bool hasFlathub READ hasFlathub NOTIFY sourcesChanged)
     Q_PROPERTY(bool flatpakAvailable READ flatpakAvailable CONSTANT)
     Q_PROPERTY(QVariantList categories READ categories CONSTANT)
+    // Repositório do Perspicio OS: checking, ready, empty (configurado, sem lista), absent, error
+    Q_PROPERTY(QString nativeRepo READ nativeRepo NOTIFY nativeChanged)
+    Q_PROPERTY(QString nativeRepoError READ nativeRepoError NOTIFY nativeChanged)
+    Q_PROPERTY(int nativeRevision READ nativeRevision NOTIFY nativeChanged)
 
 public:
     explicit Store(const QString &cacheDir, QObject *parent);
@@ -70,11 +74,15 @@ public:
     bool hasFlathub() const;
     bool flatpakAvailable() const;
     QVariantList categories() const;
+    QString nativeRepo() const { return m_nativeRepo; }
+    QString nativeRepoError() const { return m_nativeRepoError; }
+    int nativeRevision() const { return m_nativeRevision; }
 
     Q_INVOKABLE QVariantMap app(qint64 id) const { return m_db.details(id); }
     Q_INVOKABLE qint64 appIdForKey(const QString &key) const { return m_db.idForKey(key); }
     Q_INVOKABLE QStringList highlights() const;
     Q_INVOKABLE QVariantList nativeApps() const;
+    Q_INVOKABLE void prepareNativeUpdate(const QVariantMap &app);
     Q_INVOKABLE bool isBusyWith(const QString &format, const QString &ref) const;
 
     // Versão e tamanho de um pacote ou Flatpak, sob demanda. Resposta em offerInfo().
@@ -103,6 +111,7 @@ signals:
     void operationChanged();
     void updatesChanged();
     void sourcesChanged();
+    void nativeChanged();
     void offerInfo(qint64 offerId, const QVariantMap &info);
     void confirmationRequested(const QVariantMap &request);  // title, message, items, confirmText, danger
     void failed(const QString &title, const QString &message, const QString &details);
@@ -137,6 +146,9 @@ private:
     void prepareDebChange(const Operation &op, const QString &method, const QVariantList &simulateArgs,
                           std::function<void(const QVariantList &items, const QStringList &removed)> ready);
     void updatesFinished();
+    void loadNative();
+    static bool aptSourceMentions(const QString &text);
+    QString originLabel(const QString &origin) const { return nativeCatalog().originLabel(origin); }
 
     QString m_cacheDir;
     CatalogDb m_db;
@@ -161,6 +173,12 @@ private:
     bool m_updatesChecked = false;
     QString m_updatesError;
     QVariantList m_sources, m_aptSources, m_flatpakSources;
+    NativeCatalog::RepoPackages m_nativeRepoPackages;
+    QString m_nativeRepo = QStringLiteral("checking");
+    QString m_nativeRepoError;
+    int m_nativeRevision = 0;
+    bool m_loadingNative = false;
+    bool m_loadNativeAgain = false;
     QFileSystemWatcher m_watcher;
     QTimer m_installedTimer;
 };

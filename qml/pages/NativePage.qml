@@ -5,43 +5,78 @@ import QtQuick
 import PStore
 import Perspicio.UI
 
-// Aplicativos do Perspicio OS, do catálogo local (src/core/nativecatalog)
+// Aplicativos do Perspicio OS: lista do catálogo local (src/core/nativecatalog), estado e versões
+// do gerenciador de pacotes
 PageScroll {
     id: page
 
+    // Só aparece quando o repositório do Perspicio OS não pode ser usado agora
     Text {
         width: parent.width
         bottomPadding: 4
-        text: qsTr("Os aplicativos do Perspicio OS ainda não têm um repositório próprio. A PStore mostra o que está instalado; a instalação por aqui será liberada quando o repositório oficial estiver entre as fontes.")
+        visible: text !== ""
+        text: Store.nativeRepo === "absent"
+              ? qsTr("O repositório do Perspicio OS não está entre as fontes deste computador. A PStore mostra o que está instalado; instalar e atualizar por aqui depende dele.")
+            : Store.nativeRepo === "empty"
+              ? qsTr("O repositório do Perspicio OS está configurado, mas a lista de aplicativos dele ainda não foi baixada ou não pôde ser obtida. Verifique a conexão e atualize os catálogos.")
+            : Store.nativeRepo === "error"
+              ? qsTr("Não foi possível consultar o repositório do Perspicio OS. %1").arg(Store.nativeRepoError)
+            : ""
         color: Theme.subtext
         font.pixelSize: Theme.fontSmall
         wrapMode: Text.Wrap
     }
+    ActionButton {
+        visible: Store.nativeRepo === "empty" || Store.nativeRepo === "error"
+        text: Store.refreshing ? qsTr("Atualizando…") : qsTr("Atualizar catálogos")
+        available: !Store.refreshing && Store.current.title === undefined
+        onClicked: Store.refresh(true)
+    }
     Repeater {
-        model: { Store.revision; return Store.nativeApps() }
+        model: { Store.revision; Store.nativeRevision; return Store.nativeApps() }
         delegate: ListRow {
             id: row
             required property var modelData
+            readonly property var app: row.modelData
+            readonly property bool busy: { Store.current; Store.queued; return Store.isBusyWith("deb", app.ref) || Store.isBusyWith("deb", app.package) }
+            readonly property bool canUpdate: app.updateId !== "" || app.replaces
             width: page.width - 36
-            icon: row.modelData.icon
-            title: row.modelData.name
-            subtitle: row.modelData.description
+            icon: app.icon
+            title: app.name
+            subtitle: app.description
             Text {
-                text: row.modelData.installed ? qsTr("Instalado · %1").arg(row.modelData.installedVersion)
-                    : row.modelData.available ? qsTr("Disponível") : qsTr("Não instalado")
+                text: row.busy ? qsTr("Em andamento…")
+                    : row.canUpdate ? qsTr("%1 · %2 → %3").arg(row.app.originLabel).arg(row.app.installedVersion).arg(row.app.availableVersion)
+                    : row.app.installed ? qsTr("Instalado · %1").arg(row.app.installedVersion)
+                    : row.app.available ? qsTr("%1 · %2").arg(row.app.originLabel).arg(row.app.availableVersion)
+                    : qsTr("Não instalado")
                 color: Theme.subtext
                 font.pixelSize: Theme.fontCaption
             }
-            PillButton {
-                visible: row.modelData.installed && row.modelData.package !== "pstore"
-                text: qsTr("Abrir")
-                onClicked: Store.launch(row.modelData.name, row.modelData)
+            ActionButton {
+                visible: row.canUpdate
+                primary: true
+                text: qsTr("Atualizar")
+                available: !row.busy && !Store.preparing
+                onClicked: Store.prepareNativeUpdate(row.app)
             }
-            PillButton {
-                visible: !row.modelData.installed && row.modelData.available
+            ActionButton {
+                visible: row.app.installed && row.app.package !== "pstore"
+                text: qsTr("Abrir")
+                onClicked: Store.launch(row.app.name, row.app)
+            }
+            ActionButton {
+                visible: row.app.installed && row.app.package !== "pstore"
+                text: qsTr("Remover")
+                available: !row.busy && !Store.preparing
+                onClicked: Store.prepareRemove(row.app.name, row.app)
+            }
+            ActionButton {
+                visible: !row.app.installed && row.app.available
                 primary: true
                 text: qsTr("Instalar")
-                onClicked: Store.prepareInstall(row.modelData.name, row.modelData)
+                available: !row.busy && !Store.preparing
+                onClicked: Store.prepareInstall(row.app.name, row.app)
             }
         }
     }

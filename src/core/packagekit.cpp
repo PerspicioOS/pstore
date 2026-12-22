@@ -20,13 +20,14 @@ QString tr_(const char *s) { return QCoreApplication::translate("PackageKit", s)
 
 QString PkPackage::origin() const
 {
-    QString o = id.section(u';', 3, 3);
-    for (const auto prefix : {"installed:"_L1, "manual:"_L1, "auto:"_L1})
-        if (o.startsWith(prefix))
-            o.remove(0, prefix.size());
-    if (const qsizetype plus = o.indexOf("+auto:"_L1); plus >= 0)
-        o.truncate(plus);
-    return o == "installed"_L1 || o == "local"_L1 || o == "now"_L1 ? QString() : o;
+    // O backend do APT escreve, por exemplo, "installed:x", "manual:x", "+manual:x" ou "auto:x+y"
+    const QStringList parts = id.section(u';', 3, 3).split(u'+', Qt::SkipEmptyParts);
+    for (const QString &part : parts) {
+        const QString o = part.contains(u':') ? part.section(u':', 1) : part;
+        if (!o.isEmpty() && o != "installed"_L1 && o != "local"_L1 && o != "now"_L1)
+            return o;
+    }
+    return {};
 }
 
 QString Pk::errorText(uint code, const QString &details)
@@ -38,7 +39,7 @@ QString Pk::errorText(uint code, const QString &details)
     case 8: return tr_("O pacote não foi encontrado nos repositórios configurados. Atualize os catálogos e tente de novo.");
     case 7: return tr_("O aplicativo já não está instalado.");
     case 9: case 41: return tr_("O aplicativo já está instalado.");
-    case 10: case 43: case 64: return tr_("Não foi possível baixar o pacote. Verifique a internet ou atualize os catálogos.");
+    case 10: case 43: case 64: return tr_("Não foi possível baixar os arquivos necessários. Verifique a internet e tente de novo.");
     case 13: case 36: return tr_("Há um conflito entre pacotes e a operação não pôde ser feita.");
     case 20: return tr_("Este pacote é essencial para o sistema e não pode ser removido.");
     case 26: case 67: return tr_("Outro programa está instalando ou atualizando pacotes. Espere terminar e tente de novo.");
