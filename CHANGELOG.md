@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 — 2026-12-23
+
+- Automated Debian builds and cryptographically verified build provenance.
+
 ## 0.1.2 — 2026-12-21
 
 - Apps nativos: o repositório oficial do Perspicio OS é consultado pelo PackageKit, que usa as listas e as assinaturas já conferidas pelo APT. A seção não depende mais de metadados AppStream, que esse repositório não publica.

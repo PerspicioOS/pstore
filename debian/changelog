@@ -1,3 +1,10 @@
+pstore (0.1.3) unstable; urgency=medium
+
+  * Automated Debian builds and cryptographically verified build
+    provenance.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Wed, 23 Dec 2026 07:58:00 -0300
+
 pstore (0.1.2) unstable; urgency=medium
 
   * Apps nativos consultam o repositório oficial do Perspicio OS pelo
