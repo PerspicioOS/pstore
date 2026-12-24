@@ -158,3 +158,30 @@ QVariantMap NativeCatalog::state(const App &app, const CatalogDb &db, const Repo
             {u"updateId"_s, update ? offered.id : QString()}, {u"replaces"_s, replaces},
             {u"originLabel"_s, m_originLabel}, {u"requiredOrigin"_s, m_origin}};
 }
+
+QString NativeCatalog::installedLicense(const QString &package, const QString &docDir)
+{
+    QFile f(docDir + u'/' + package + u"/copyright"_s);
+    if (package.isEmpty() || package.contains(u'/') || !f.open(QIODevice::ReadOnly))
+        return {};
+    // A licença do bloco "Files: *" (a do programa); sem ele, a primeira declarada
+    QString first, stanzaFiles;
+    while (!f.atEnd()) {
+        const QByteArray raw = f.readLine(4096);
+        const QByteArray line = raw.trimmed();
+        if (line.isEmpty()) {
+            stanzaFiles.clear();
+        } else if (line.startsWith("Files:")) {
+            stanzaFiles = QString::fromUtf8(line.mid(6).trimmed());
+        } else if (line.startsWith("License:") && !raw.startsWith(' ')) {
+            const QString license = QString::fromUtf8(line.mid(8).trimmed()).left(120);
+            if (license.isEmpty())
+                continue;
+            if (stanzaFiles == "*"_L1)
+                return license;
+            if (first.isEmpty() && !stanzaFiles.isEmpty())
+                first = license;
+        }
+    }
+    return first;
+}

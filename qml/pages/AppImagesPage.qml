@@ -11,6 +11,7 @@ Item {
     id: page
 
     signal importRequested()
+    signal appClicked(var id)
     signal replaceRequested(string id)
     signal removeRequested(var item)
 
@@ -70,7 +71,10 @@ Item {
             delegate: ListRow {
                 id: row
                 required property var modelData
+                readonly property var appId: { Store.revision; return Store.appIdForAppImage(row.modelData.id) }
                 width: scroll.width - 36
+                clickable: appId > 0
+                onClicked: page.appClicked(appId)
                 icon: row.modelData.icon
                 title: row.modelData.name
                 subtitle: row.modelData.missing ? qsTr("O arquivo não está mais na pasta")

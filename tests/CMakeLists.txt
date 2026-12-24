@@ -11,6 +11,7 @@ target_include_directories(tst_grouping PRIVATE ${PROJECT_SOURCE_DIR}/src/backen
 pstore_test(tst_catalog)
 pstore_test(tst_appimages)
 pstore_test(tst_native)
+pstore_test(tst_filelisting)
 if(TARGET pstore-backend)
     set_property(TEST tst_catalog tst_native APPEND PROPERTY ENVIRONMENT "PSTORE_BACKEND=$<TARGET_FILE:pstore-backend>")
 endif()

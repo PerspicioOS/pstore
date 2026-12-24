@@ -3,7 +3,7 @@
 import QtQuick
 import Perspicio.UI
 
-// Etiqueta do formato: DEB ou Flatpak
+// Etiqueta do formato: DEB, Flatpak ou AppImage
 Rectangle {
     id: tag
 
@@ -20,7 +20,7 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
-        text: (tag.installed ? "✓ " : "") + (tag.format === "deb" ? "DEB" : tag.format === "flatpak" ? "Flatpak" : tag.format)
+        text: (tag.installed ? "✓ " : "") + (tag.format === "deb" ? "DEB" : tag.format === "flatpak" ? "Flatpak" : tag.format === "appimage" ? "AppImage" : tag.format)
         color: tag.installed ? Theme.text : Theme.subtext
         font.pixelSize: 11
         font.weight: Font.DemiBold

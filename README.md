@@ -10,7 +10,7 @@ A Perspicio UI (`qml6-module-perspicio-ui`) precisa estar instalada. Depois, na 
 
 ```sh
 ./build-deb.sh
-sudo apt install ../pstore_0.1.3_amd64.deb
+sudo apt install ../pstore_0.1.4_amd64.deb
 ```
 
 Na primeira vez, clique em **Atualizar catálogos**. O pacote `appstream` faz o APT baixar a lista de aplicativos; os ícones vêm do `apt-config-icons`.
@@ -19,9 +19,9 @@ Para desenvolver sem empacotar: `./build.sh`.
 
 ## O que ela faz
 
-- Mostra cada aplicativo uma única vez, com os formatos `DEB` e `Flatpak` abaixo do nome.
+- Mostra cada aplicativo uma única vez, com os formatos `DEB`, `Flatpak` e `AppImage` abaixo do nome. Formatos diferentes só se juntam quando o identificador AppStream ou o `.desktop` é idêntico, nunca pela semelhança dos nomes.
 - Antes de qualquer mudança, simula a operação e mostra tudo o que vem junto.
-- Gerencia AppImages **locais** em `~/Applications`. Não pesquisa nem baixa AppImages.
+- Gerencia AppImages **locais** em `~/Applications`. Não pesquisa nem baixa AppImages. Os metadados vêm do próprio arquivo, sem executá-lo, e a confirmação de abertura vale para o conteúdo (SHA-256): arquivo alterado pede confirmação de novo, também pelo menu do sistema.
 - Nunca roda como root: o PackageKit e o Flatpak pedem a autorização pelo Polkit.
 
 O Flathub só é adicionado se você pedir, em **⋯ › Fontes de aplicativos**. Os repositórios do APT são só para consulta.
@@ -31,7 +31,7 @@ O Flathub só é adicionado se você pedir, em **⋯ › Fontes de aplicativos**
 | Pasta | Conteúdo |
 |---|---|
 | `src/backend` | `pstore-backend`: programa auxiliar sem Qt e sem privilégios. Lê a AppStream, agrupa os formatos, grava o SQLite e usa a libflatpak |
-| `src/core` | Catálogo, PackageKit (D-Bus) e AppImages, sem interface |
+| `src/core` | Catálogo, PackageKit (D-Bus), AppImages e listagem de pastas do seletor de arquivos, sem interface |
 | `src/app` | Ponte com o QML: operações, listas, configurações |
 | `qml` | Interface, com a Perspicio UI |
 | `data/native.json` | Catálogo dos apps nativos, lido por `src/core/nativecatalog`. Não guarda versões. Ícone: `assets/icons/native/<pacote>.svg` |

@@ -89,6 +89,60 @@ private slots:
         install({{u"pulse"_s, u"9"_s, u"Debian Maintainers"_s}});
         QVERIFY(!app(u"pulse"_s).value(u"installed"_s).toBool());
     }
+    // Listas como o APT as guarda para https://perspicioos.github.io/perspicio-apt (trixie, alpha, main)
+    void aptLists()
+    {
+        QTemporaryDir lists;
+        auto write = [&](const QString &name, const QByteArray &data) {
+            QFile f(lists.filePath(name));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(data);
+        };
+        QCOMPARE(m_native->readAptLists(lists.path()).found, false);   // nada baixado ainda
+
+        write(u"deb.debian.org_debian_dists_trixie_InRelease"_s,
+              "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nOrigin: Debian\nSuite: stable\n\n-----BEGIN PGP SIGNATURE-----\n");
+        write(u"deb.debian.org_debian_dists_trixie_main_binary-amd64_Packages"_s, "Package: pulse\nVersion: 9.9\n");
+        QCOMPARE(m_native->readAptLists(lists.path()).found, false);   // outro Origin
+
+        const QString prefix = u"perspicioos.github.io_perspicio-apt_dists_trixie_"_s;
+        write(prefix + u"InRelease"_s,
+              "-----BEGIN PGP SIGNED MESSAGE-----\nHash: SHA512\n\nOrigin: Perspicio OS\nLabel: Perspicio OS\n"
+              "Suite: alpha\nCodename: trixie\nComponents: main\nSHA256:\n 0123 100 main/binary-amd64/Packages\n\n"
+              "-----BEGIN PGP SIGNATURE-----\nabc\n-----END PGP SIGNATURE-----\n");
+        write(prefix + u"main_binary-amd64_Packages"_s,
+              "Package: pcalc\nVersion: 0.1.0\nArchitecture: amd64\n\nPackage: pulse\nVersion: 0.1.0\n\n");
+        const NativeCatalog::AptIndex index = m_native->readAptLists(lists.path());
+        QVERIFY(index.found);
+        QVERIFY(index.lists(u"pcalc"_s, u"0.1.0"_s));
+        QVERIFY(index.lists(u"pulse"_s, u"0.1.0"_s));
+        QVERIFY(!index.lists(u"pulse"_s, u"9.9"_s));                  // versão do Debian não conta
+    }
+    void packageKitOrigin()
+    {
+        auto origin = [](const char *data) { PkPackage p; p.id = QString::fromLatin1("pcalc;0.1.0;amd64;") + QLatin1String(data); return p.origin(); };
+        QCOMPARE(origin("perspicio_os-alpha-main"), u"perspicio_os-alpha-main"_s);
+        QCOMPARE(origin("manual:perspicio_os-alpha-main"), u"perspicio_os-alpha-main"_s);
+        QCOMPARE(origin("installed:perspicio_os-alpha-main"), u"perspicio_os-alpha-main"_s);
+        QCOMPARE(origin("auto:local+perspicio_os-alpha-main"), u"perspicio_os-alpha-main"_s);
+        QVERIFY(origin("manual:local").isEmpty());
+        QVERIFY(m_native->isOfficialOrigin(origin("perspicio_os-alpha-main")));
+        QVERIFY(!m_native->isOfficialOrigin(origin("debian-stable-main")));
+    }
+    // Licença do pacote instalado, do arquivo copyright do Debian (DEP-5)
+    void installedLicense()
+    {
+        QTemporaryDir doc;
+        QDir().mkpath(doc.filePath(u"pcalc"_s));
+        QFile f(doc.filePath(u"pcalc/copyright"_s));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n\n"
+                "Files: debian/*\nLicense: GPL-2+\n\nFiles: *\nCopyright: 2026 Perspicio OS\nLicense: MIT\n Permission is hereby granted\n");
+        f.close();
+        QCOMPARE(NativeCatalog::installedLicense(u"pcalc"_s, doc.path()), u"MIT"_s);
+        QVERIFY(NativeCatalog::installedLicense(u"inexistente"_s, doc.path()).isEmpty());
+        QVERIFY(NativeCatalog::installedLicense(u"../pcalc"_s, doc.path()).isEmpty());
+    }
     void nothingIsAvailableWithoutTheRepository()
     {
         install({});

@@ -82,6 +82,13 @@ public:
     Q_INVOKABLE qint64 appIdForKey(const QString &key) const { return m_db.idForKey(key); }
     Q_INVOKABLE QStringList highlights() const;
     Q_INVOKABLE QVariantList nativeApps() const;
+    // Estado de um aplicativo nativo pelo pacote (atual ou antigo); vazio se não for nativo
+    Q_INVOKABLE QVariantMap nativeStateFor(const QString &package) const;
+    // Ficha no catálogo: 0 se não houver
+    Q_INVOKABLE qint64 appIdForNative(const QString &package) const;
+    Q_INVOKABLE qint64 appIdForAppImage(const QString &id) const;
+    // Nativos e AppImages no catálogo (pesquisa e fichas)
+    void applyExtras();
     Q_INVOKABLE void prepareNativeUpdate(const QVariantMap &app);
     Q_INVOKABLE bool isBusyWith(const QString &format, const QString &ref) const;
 
@@ -147,6 +154,8 @@ private:
                           std::function<void(const QVariantList &items, const QStringList &removed)> ready);
     void updatesFinished();
     void loadNative();
+    QList<CatalogDb::Extra> nativeExtras() const;
+    QList<CatalogDb::Extra> appImageExtras() const;
     static bool aptSourceMentions(const QString &text);
     QString originLabel(const QString &origin) const { return nativeCatalog().originLabel(origin); }
 

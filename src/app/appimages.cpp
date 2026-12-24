@@ -2,7 +2,6 @@
 // Copyright (c) 2026 Perspicio OS
 #include "appimages.h"
 
-#include "core/backendprocess.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -44,6 +43,8 @@ bool AppImages::toolsAvailable() const { return !QStandardPaths::findExecutable(
 
 QVariantMap AppImages::toMap(const AppImageLibrary::Entry &e) const
 {
+    if (!e.isValid())
+        return {};
     return {{u"id"_s, e.id}, {u"name"_s, e.name}, {u"version"_s, e.version}, {u"comment"_s, e.comment},
             {u"icon"_s, e.icon.isEmpty() ? u"theme:application-x-executable"_s : e.icon}, {u"path"_s, e.path},
             {u"size"_s, e.size}, {u"trusted"_s, e.trusted}, {u"missing"_s, e.missing()}};
@@ -152,32 +153,80 @@ void AppImages::remove(const QString &id)
         emit failed(tr("Não foi possível remover"), error);
 }
 
+// A conferência pode ler o arquivo inteiro: fica fora da interface
 void AppImages::run(const QString &id)
 {
+    m_pool.start([this, id, data = m_dataDir, apps = folder()] {
+        AppImageLibrary library(data, apps);
+        const AppImageLibrary::Check check = library.verify(id);
+        QMetaObject::invokeMethod(this, [this, id, check] { launchVerified(id, check); });
+    });
+}
+
+void AppImages::launchVerified(const QString &id, AppImageLibrary::Check check)
+{
     const AppImageLibrary::Entry e = m_library.entry(id);
-    if (!e.isValid() || e.missing()) {
+    switch (check) {
+    case AppImageLibrary::Check::Trusted:
+        if (!AppImageLibrary::launch(e.path))
+            emit failed(tr("Não foi possível abrir %1").arg(e.name), tr("O sistema não conseguiu iniciar o arquivo."));
+        return;
+    case AppImageLibrary::Check::NotTrusted:
+    case AppImageLibrary::Check::Changed: {
+        QVariantMap item = toMap(e);
+        item[u"changed"_s] = check == AppImageLibrary::Check::Changed;
+        if (check == AppImageLibrary::Check::Changed)
+            emit changed();
+        emit trustRequested(item);
+        return;
+    }
+    case AppImageLibrary::Check::Missing:
+    case AppImageLibrary::Check::Unknown:
         emit changed();
         emit failed(tr("Não foi possível abrir"), e.isValid() ? tr("O arquivo %1 não existe mais.").arg(e.path) : tr("O AppImage não está mais na lista."));
         return;
     }
-    if (!e.trusted) {
-        emit trustRequested(toMap(e));
-        return;
-    }
-    BackendProcess::start({u"launch"_s, m_library.desktopFile(id)}, this, [this, e](const QJsonObject &m) {
-        if (m.value("event"_L1) == "error"_L1)
-            emit failed(tr("Não foi possível abrir %1").arg(e.name), BackendProcess::errorText(m));
+}
+
+// A confirmação vale para o conteúdo lido agora; a soma do arquivo também fica fora da interface
+void AppImages::trustAndRun(const QString &id)
+{
+    m_pool.start([this, id, data = m_dataDir, apps = folder()] {
+        AppImageLibrary library(data, apps);
+        const bool ok = library.trust(id);
+        QMetaObject::invokeMethod(this, [this, id, ok] {
+            emit changed();
+            if (!ok) {
+                emit failed(tr("Não foi possível abrir"), tr("A permissão de execução não pôde ser dada ao arquivo."));
+                return;
+            }
+            launchVerified(id, AppImageLibrary::Check::Trusted);
+        });
     });
 }
 
-void AppImages::trustAndRun(const QString &id)
+void AppImages::completeMetadata()
 {
-    if (!m_library.trust(id)) {
-        emit failed(tr("Não foi possível abrir"), tr("A permissão de execução não pôde ser dada ao arquivo."));
+    QList<AppImageLibrary::Entry> pending;
+    for (const AppImageLibrary::Entry &e : m_library.entries())
+        if (e.metadata < AppImageLibrary::kMetadataVersion && !e.missing())
+            pending.append(e);
+    if (pending.isEmpty() || !toolsAvailable())
         return;
-    }
-    emit changed();
-    run(id);
+    m_pool.start([this, pending, data = m_dataDir, apps = folder()] {
+        AppImageLibrary library(data, apps);
+        bool any = false;
+        for (const AppImageLibrary::Entry &e : pending) {
+            if (m_cancel.load())
+                break;
+            // Só vale se o arquivo ainda é o que foi importado
+            const AppImageFile::Info info = AppImageFile::read(e.path);
+            if (info.valid && info.sha256 == e.sha256)
+                any = library.setMetadata(e.id, info) || any;
+        }
+        if (any)
+            QMetaObject::invokeMethod(this, [this] { emit changed(); });
+    });
 }
 
 void AppImages::showFolder()

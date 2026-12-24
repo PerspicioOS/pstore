@@ -26,6 +26,22 @@ public:
         QStringList keys;        // só estes aplicativos, nesta ordem
     };
 
+    // Aplicativos que não vêm dos catálogos: nativos do Perspicio OS ainda não instalados e
+    // AppImages importados. Entram na pesquisa e na ficha como qualquer outro.
+    struct Extra
+    {
+        qint64 id = 0;                   // do aplicativo, se for preciso criar um
+        QString key;                     // chave do aplicativo criado
+        QStringList matchKeys;           // identificadores exatos (AppStream, .desktop) de um aplicativo existente
+        QString name, summary, icon;
+        QString format, ref, appstreamId, origin, version, license, homepage, developer, description, desktopId;
+        QStringList screenshots;
+        bool installed = false;          // AppImages: registrado como instalado
+        bool fillExisting = false;       // a oferta já existe (nativo instalado): só completa campos vazios
+    };
+    static constexpr qint64 kNativeBase = 20'000'000;
+    static constexpr qint64 kAppImageBase = 30'000'000;
+
     explicit CatalogDb(const QString &path);
     ~CatalogDb();
 
@@ -49,6 +65,8 @@ public:
     // Grava o que está instalado (saída de "pstore-backend installed") e acrescenta os
     // aplicativos instalados que não estão em nenhum catálogo
     bool setInstalled(const QJsonObject &message);
+    // Troca todos os extras de uma vez. Nunca associa por semelhança de nome: só por identificador.
+    bool setExtras(const QList<Extra> &natives, const QList<Extra> &appImages);
 
     static QString ftsExpression(const QString &text);
     static QString normalizeId(QString id);

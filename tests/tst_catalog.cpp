@@ -93,6 +93,88 @@ private slots:
         QVERIFY(names(text(u"fine"_s)).isEmpty());
         QCOMPARE(m_db->count({}), 3);
     }
+    // AppImages e nativos na mesma ficha e na pesquisa, sem duplicar e sem associar por nome
+    void extras()
+    {
+        auto appImage = [](qint64 rowid, const QString &id, const QString &name, const QStringList &keys) {
+            CatalogDb::Extra e;
+            e.id = CatalogDb::kAppImageBase + rowid;
+            e.key = u"appimage:"_s + id;
+            e.matchKeys = keys;
+            e.name = name;
+            e.format = u"appimage"_s;
+            e.ref = id;
+            e.version = u"9.0"_s;
+            e.installed = true;
+            return e;
+        };
+        CatalogDb::Extra native;
+        native.id = CatalogDb::kNativeBase;
+        native.key = u"org.perspicioos.pcalc"_s;
+        native.matchKeys = {native.key};
+        native.name = u"PCalc"_s;
+        native.summary = u"Calculadora compacta"_s;
+        native.format = u"deb"_s;
+        native.ref = u"pcalc"_s;
+        native.origin = u"Perspicio OS"_s;
+        native.version = u"0.1.0"_s;
+        const QList<CatalogDb::Extra> images{
+            appImage(1, u"aaa"_s, u"VLC media player"_s, {u"org.videolan.vlc"_s}),       // mesmo identificador
+            appImage(2, u"bbb"_s, u"GIMP"_s, {u"gimp"_s}),                                // só o nome parecido
+            appImage(3, u"ccc"_s, u"Calculadora"_s, {u"org.perspicioos.pcalc"_s})};       // mesmo do nativo
+        const QJsonObject empty{{u"deb"_s, QJsonArray{}}, {u"flatpak"_s, QJsonArray{}}, {u"desktop"_s, QJsonArray{}}};
+        for (int i = 0; i < 2; ++i) {                  // refazer (setInstalled + extras) não duplica
+            QVERIFY(m_db->setInstalled(empty));
+            QVERIFY(m_db->setExtras({native}, images));
+        }
+        // VLC: uma ficha só, com DEB e AppImage; versões e estados independentes
+        QCOMPARE(names(text(u"vlc"_s)), QStringList{u"VLC"_s});
+        const QVariantMap vlc = m_db->details(m_db->idForKey(u"org.videolan.vlc"_s));
+        QStringList formats;
+        for (const QVariant &o : vlc.value(u"offers"_s).toList())
+            formats << o.toMap().value(u"format"_s).toString() + u':' + (o.toMap().value(u"installed"_s).toBool() ? u"1"_s : u"0"_s);
+        QCOMPARE(formats, (QStringList{u"appimage:1"_s, u"deb:0"_s}));
+        QCOMPARE(m_db->appForRef(u"appimage"_s, u"aaa"_s).value(u"id"_s).toLongLong(), m_db->idForKey(u"org.videolan.vlc"_s));
+        // GIMP do AppImage não é o do catálogo: duas fichas
+        QCOMPARE(names(text(u"gimp"_s)).size(), 2);
+        QVERIFY(m_db->appForRef(u"appimage"_s, u"bbb"_s).value(u"id"_s).toLongLong() != m_db->idForKey(u"org.gimp.GIMP"_s));
+        // Nativo não instalado: na pesquisa, com a origem; o AppImage do mesmo identificador entra na ficha dele
+        QCOMPARE(names(text(u"pcalc"_s)), QStringList{u"PCalc"_s});
+        QCOMPARE(m_db->details(CatalogDb::kNativeBase).value(u"offers"_s).toList().size(), 2);
+        QCOMPARE(m_db->details(CatalogDb::kNativeBase).value(u"offers"_s).toList().constLast().toMap().value(u"origin"_s).toString(), u"Perspicio OS"_s);
+        CatalogDb::Query installed;
+        installed.installedOnly = true;
+        QCOMPARE(names(installed).size(), 3);          // os três AppImages contam como instalados
+        // Removidos: somem da pesquisa e das fichas
+        QVERIFY(m_db->setExtras({}, {}));
+        QVERIFY(names(text(u"pcalc"_s)).isEmpty());
+        QCOMPARE(names(text(u"gimp"_s)).size(), 1);
+        QCOMPARE(m_db->details(m_db->idForKey(u"org.videolan.vlc"_s)).value(u"offers"_s).toList().size(), 1);
+        QCOMPARE(m_db->count({}), 3);
+    }
+    // Nativo instalado: completa a oferta existente sem trocar o que o sistema informou
+    void installedNative()
+    {
+        const QJsonObject desktop{{u"package"_s, u"pcalc"_s}, {u"desktop"_s, u"org.perspicioos.pcalc.desktop"_s}, {u"name"_s, u"PCalc"_s}, {u"summary"_s, u""_s}, {u"icon"_s, u"theme:pcalc"_s}, {u"categories"_s, 0}};
+        QVERIFY(m_db->setInstalled({{u"deb"_s, QJsonArray{QJsonArray{u"pcalc"_s, u"0.1.0"_s, u"Perspicio OS <x@y>"_s}}}, {u"flatpak"_s, QJsonArray{}}, {u"desktop"_s, QJsonArray{desktop}}}));
+        CatalogDb::Extra native;
+        native.id = CatalogDb::kNativeBase;
+        native.key = u"org.perspicioos.pcalc"_s;
+        native.matchKeys = {native.key};
+        native.format = u"deb"_s;
+        native.ref = u"pcalc"_s;
+        native.origin = u"Perspicio OS"_s;
+        native.homepage = u"https://github.com/PerspicioOS/pcalc"_s;
+        native.license = u"MIT"_s;
+        native.fillExisting = true;
+        QVERIFY(m_db->setExtras({native}, {}));
+        QCOMPARE(names(text(u"pcalc"_s)), QStringList{u"PCalc"_s});
+        const QVariantList offers = m_db->details(m_db->idForKey(u"org.perspicioos.pcalc"_s)).value(u"offers"_s).toList();
+        QCOMPARE(offers.size(), 1);
+        QCOMPARE(offers.first().toMap().value(u"origin"_s).toString(), u"Perspicio OS"_s);
+        QCOMPARE(offers.first().toMap().value(u"license"_s).toString(), u"MIT"_s);
+        QVERIFY(offers.first().toMap().value(u"installed"_s).toBool());
+    }
 };
 QTEST_GUILESS_MAIN(TestCatalog)
 #include "tst_catalog.moc"

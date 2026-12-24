@@ -10,6 +10,8 @@ import Perspicio.UI
 PageScroll {
     id: page
 
+    signal appClicked(var id)
+
     // Só aparece quando o repositório do Perspicio OS não pode ser usado agora
     Text {
         width: parent.width
@@ -40,7 +42,11 @@ PageScroll {
             readonly property var app: row.modelData
             readonly property bool busy: { Store.current; Store.queued; return Store.isBusyWith("deb", app.ref) || Store.isBusyWith("deb", app.package) }
             readonly property bool canUpdate: app.updateId !== "" || app.replaces
+            // Ficha técnica: a mesma dos aplicativos DEB e Flatpak
+            readonly property var appId: { Store.revision; return Store.appIdForNative(app.package) }
             width: page.width - 36
+            clickable: appId > 0
+            onClicked: page.appClicked(appId)
             icon: app.icon
             title: app.name
             subtitle: app.description

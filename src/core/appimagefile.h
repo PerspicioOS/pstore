@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 
 // Leitura de um arquivo AppImage SEM executá-lo. O formato é identificado pelos bytes do
 // arquivo; os metadados saem do SquashFS embutido, com o unsquashfs, numa pasta temporária.
@@ -21,6 +22,15 @@ struct Info
     QString comment;
     QString categories;
     QString wmClass;
+    QString desktopId;           // nome do .desktop interno ("org.exemplo.App.desktop")
+    // Metadados AppStream embutidos (usr/share/metainfo); vazios se o AppImage não os tiver
+    QString appstreamId;
+    QString summary;
+    QString description;         // texto rico simples: <p>, <ul>, <li>
+    QString license;
+    QString developer;
+    QString homepage;
+    QStringList screenshots;     // endereços das imagens, como estão no arquivo
     QByteArray icon;             // PNG ou SVG; vazio se não houver
     QString iconSuffix;          // "png" ou "svg"
     qint64 size = 0;
@@ -36,5 +46,8 @@ qint64 payloadOffset(const QString &path);
 Info read(const QString &path);
 QString versionFromFileName(const QString &fileName);
 QString nameFromFileName(const QString &fileName);
+// Lê um arquivo AppStream (metainfo/appdata) para os campos acima. Nada é inventado: o que o
+// arquivo não traz fica vazio.
+void parseMetainfo(const QByteArray &xml, Info &info);
 
 }   // namespace AppImageFile

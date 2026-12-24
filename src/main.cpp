@@ -6,12 +6,15 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QIcon>
+#include <QLibraryInfo>
+#include <QLocale>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QTimer>
+#include <QTranslator>
 
 #include <unistd.h>
 
@@ -23,6 +26,7 @@
 #include "app/settings.h"
 #include "app/singleinstance.h"
 #include "app/store.h"
+#include "core/appimagelibrary.h"
 
 using namespace Qt::StringLiterals;
 
@@ -61,6 +65,13 @@ int main(int argc, char *argv[])
                 return 1;
             }
         }
+        // Pelo menu do sistema: se o arquivo ainda é o que o usuário confirmou, abre direto, sem
+        // janela. Primeira vez ou arquivo alterado: segue para a janela, que pergunta.
+        if (!runId.isEmpty()) {
+            AppImageLibrary library(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation), QDir::homePath() + u"/Applications"_s);
+            if (library.verify(runId) == AppImageLibrary::Check::Trusted && AppImageLibrary::launch(library.entry(runId).path))
+                return 0;
+        }
         if (SingleInstance::sendToRunning(importPath, runId))
             return 0;
     }
@@ -72,6 +83,11 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(QStringLiteral(PSTORE_VERSION));
     QGuiApplication::setDesktopFileName(u"pstore"_s);
     app.setWindowIcon(QIcon::fromTheme(u"pstore"_s, QIcon(u":/pstore/icons/pstore.svg"_s)));
+    // Textos do próprio Qt (menus de contexto, mensagens de sistema) no idioma do sistema
+    QTranslator qtTranslator;
+    if (qtTranslator.load(QLocale(), u"qt"_s, u"_"_s, QLibraryInfo::path(QLibraryInfo::TranslationsPath))
+        || qtTranslator.load(QLocale(), u"qtbase"_s, u"_"_s, QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+        app.installTranslator(&qtTranslator);
     QQuickStyle::setStyle(u"Basic"_s);
     if (QIcon::themeName().isEmpty() || QIcon::themeName() == "hicolor"_L1)
         QIcon::setThemeName(u"breeze"_s);
@@ -81,6 +97,8 @@ int main(int argc, char *argv[])
     Store store(QStandardPaths::writableLocation(QStandardPaths::CacheLocation), nullptr);
     AppImages appImages(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation), QDir::homePath() + u"/Applications"_s, nullptr);
     App pstore(nullptr);
+    // AppImages importados, substituídos ou removidos: pesquisa e fichas acompanham
+    QObject::connect(&appImages, &AppImages::changed, &store, &Store::applyExtras);
 
     SingleInstance instance;
     instance.listen();
@@ -110,6 +128,7 @@ int main(int argc, char *argv[])
             QTextStream(stdout) << "PROBE " << QDateTime::currentMSecsSinceEpoch() << Qt::endl;
         }
         QTimer::singleShot(150, &store, &Store::startUp);
+        QTimer::singleShot(4000, &appImages, &AppImages::completeMetadata);
         if (!importPath.isEmpty())
             emit pstore.importRequested(importPath);
         if (!runId.isEmpty())

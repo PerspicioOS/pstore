@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PStore VERSION 0.1.3 LANGUAGES CXX)
+project(PStore VERSION 0.1.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -35,7 +35,8 @@ add_library(pstorecore STATIC
     src/core/packagekit.h src/core/packagekit.cpp
     src/core/backendprocess.h src/core/backendprocess.cpp
     src/core/appimagefile.h src/core/appimagefile.cpp
-    src/core/appimagelibrary.h src/core/appimagelibrary.cpp)
+    src/core/appimagelibrary.h src/core/appimagelibrary.cpp
+    src/core/filelisting.h src/core/filelisting.cpp)
 target_include_directories(pstorecore PUBLIC src)
 target_compile_definitions(pstorecore PUBLIC PSTORE_VERSION="${PROJECT_VERSION}"
     PSTORE_LIBEXECDIR="${CMAKE_INSTALL_FULL_LIBEXECDIR}")
@@ -52,6 +53,7 @@ qt_add_qml_module(pstore
         src/app/store.h src/app/store.cpp
         src/app/applistmodel.h src/app/applistmodel.cpp
         src/app/appimages.h src/app/appimages.cpp
+        src/app/filebrowser.h src/app/filebrowser.cpp
         src/app/application.h src/app/application.cpp
         src/app/singleinstance.h src/app/singleinstance.cpp
         src/app/iconprovider.h src/app/iconprovider.cpp
@@ -62,7 +64,7 @@ qt_add_qml_module(pstore
         qml/SettingsWindow.qml
         qml/pages/HomePage.qml qml/pages/BrowsePage.qml qml/pages/DetailsPage.qml
         qml/pages/NativePage.qml qml/pages/AppImagesPage.qml qml/pages/UpdatesPage.qml
-        qml/dialogs/PlanDialog.qml qml/dialogs/ErrorDialog.qml qml/dialogs/ImportDialog.qml
+        qml/dialogs/PlanDialog.qml qml/dialogs/ErrorDialog.qml qml/dialogs/ImportDialog.qml qml/dialogs/FilePicker.qml
         qml/controls/Glyph.qml qml/controls/IconButton.qml qml/controls/ActionButton.qml qml/controls/AppIcon.qml
         qml/controls/FormatTag.qml qml/controls/ChoicePill.qml qml/controls/AppCard.qml
         qml/controls/AppGrid.qml qml/controls/ListRow.qml qml/controls/OperationBar.qml

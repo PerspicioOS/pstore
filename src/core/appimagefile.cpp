@@ -13,6 +13,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QXmlStreamReader>
 
 #include <elf.h>
 #include <sys/resource.h>
@@ -23,6 +24,7 @@ namespace {
 
 constexpr qint64 kMaxText = 256 * 1024;             // .desktop
 constexpr qint64 kMaxIcon = 4 * 1024 * 1024;
+constexpr qint64 kMaxMetainfo = 512 * 1024;
 
 QString tr_(const char *s) { return QCoreApplication::translate("AppImageFile", s); }
 
@@ -239,11 +241,14 @@ AppImageFile::Info AppImageFile::read(const QString &path)
             info.needsFuse2 = f.read(qMin<qint64>(offset, 4 * 1024 * 1024)).contains("libfuse.so.2") && !hasFuse2();
             QTemporaryDir tmp;
             const QString root = tmp.path() + u"/x"_s;
-            if (tmp.isValid() && extract(path, offset, root, {u"*.desktop"_s, u".DirIcon"_s})) {
+            if (tmp.isValid() && extract(path, offset, root, {u"*.desktop"_s, u".DirIcon"_s,
+                                                              u"usr/share/metainfo/*.xml"_s, u"usr/share/appdata/*.xml"_s})) {
                 const QStringList desktops = QDir(root).entryList({u"*.desktop"_s}, QDir::Files | QDir::System | QDir::Hidden);
                 QHash<QString, QString> v;
-                if (!desktops.isEmpty())
+                if (!desktops.isEmpty()) {
                     v = parseDesktop(readInside(root, desktops.first(), path, offset, kMaxText));
+                    info.desktopId = desktops.first();
+                }
                 if (const QString name = localized(v, u"Name"_s); !name.isEmpty())
                     info.name = name.left(80);
                 info.comment = localized(v, u"Comment"_s).left(200);
@@ -252,6 +257,24 @@ AppImageFile::Info AppImageFile::read(const QString &path)
                 info.version = v.value(u"X-AppImage-Version"_s).left(40);
                 if (!info.version.isEmpty())
                     info.versionSource = u"desktop"_s;
+
+                // AppStream: o do mesmo identificador do .desktop; senão o único que houver
+                QStringList metainfo;
+                for (const QString &dir : {u"usr/share/metainfo"_s, u"usr/share/appdata"_s})
+                    for (const QString &name : QDir(root + u'/' + dir).entryList({u"*.xml"_s}, QDir::Files | QDir::System))
+                        metainfo << dir + u'/' + name;
+                const QString base = info.desktopId.chopped(info.desktopId.endsWith(".desktop"_L1) ? 8 : 0);
+                QString chosen = metainfo.size() == 1 ? metainfo.first() : QString();
+                for (const QString &m : std::as_const(metainfo))
+                    if (!base.isEmpty() && QFileInfo(m).fileName().startsWith(base + u'.'))
+                        chosen = m;
+                if (!chosen.isEmpty()) {
+                    // O nome que aparece no menu é o do .desktop
+                    const QString desktopName = info.name;
+                    parseMetainfo(readInside(root, chosen, path, offset, kMaxMetainfo), info);
+                    if (!localized(v, u"Name"_s).isEmpty())
+                        info.name = desktopName;
+                }
 
                 // Ícone: o indicado no .desktop, na raiz; senão .DirIcon
                 QStringList candidates;
@@ -280,4 +303,124 @@ AppImageFile::Info AppImageFile::read(const QString &path)
     if (info.name.isEmpty())
         info.name = u"AppImage"_s;
     return info;
+}
+
+namespace {
+
+// Texto simples para o formato rico da ficha: tudo o que vem do arquivo é escapado
+QString escaped(const QString &t) { return t.simplified().toHtmlEscaped(); }
+
+// Prefere o idioma do sistema; sem tradução, o texto sem xml:lang
+bool better(const QString &lang, int &rank)
+{
+    const QString locale = QLocale().name();
+    const int r = lang.isEmpty() ? 1 : lang == locale ? 3 : lang == locale.section(u'_', 0, 0) ? 2 : 0;
+    if (r <= rank)
+        return false;
+    rank = r;
+    return true;
+}
+
+}   // namespace
+
+void AppImageFile::parseMetainfo(const QByteArray &xml, Info &info)
+{
+    QXmlStreamReader r(xml);
+    if (!r.readNextStartElement() || (r.name() != "component"_L1 && r.name() != "application"_L1))
+        return;
+    int nameRank = 0, summaryRank = 0, developerRank = 0;
+    QString description;
+    while (r.readNextStartElement()) {
+        const QString lang = r.attributes().value("xml:lang"_L1).toString();
+        const auto tag = r.name();
+        if (tag == "id"_L1) {
+            info.appstreamId = r.readElementText().trimmed().left(200);
+        } else if (tag == "name"_L1) {
+            const QString t = r.readElementText().simplified();
+            if (!t.isEmpty() && better(lang, nameRank))
+                info.name = t.left(80);
+        } else if (tag == "summary"_L1) {
+            const QString t = r.readElementText().simplified();
+            if (!t.isEmpty() && better(lang, summaryRank))
+                info.summary = t.left(300);
+        } else if (tag == "project_license"_L1) {
+            info.license = r.readElementText().simplified().left(200);
+        } else if (tag == "developer_name"_L1) {
+            const QString t = r.readElementText().simplified();
+            if (!t.isEmpty() && better(lang, developerRank))
+                info.developer = t.left(120);
+        } else if (tag == "developer"_L1) {
+            while (r.readNextStartElement()) {
+                const QString l = r.attributes().value("xml:lang"_L1).toString();
+                if (r.name() == "name"_L1) {
+                    const QString t = r.readElementText().simplified();
+                    if (!t.isEmpty() && better(l, developerRank))
+                        info.developer = t.left(120);
+                } else {
+                    r.skipCurrentElement();
+                }
+            }
+        } else if (tag == "url"_L1) {
+            const bool homepage = r.attributes().value("type"_L1) == "homepage"_L1;
+            const QString t = r.readElementText().trimmed();
+            // Só endereços da web: nada de file:, javascript: etc.
+            if (homepage && (t.startsWith("https://"_L1) || t.startsWith("http://"_L1)))
+                info.homepage = t.left(500);
+        } else if (tag == "description"_L1) {
+            // Parágrafos e listas. Os trechos traduzidos no próprio arquivo (xml:lang) são
+            // ignorados: fica o texto original, inteiro e na ordem certa.
+            QString text;
+            while (r.readNextStartElement()) {
+                const bool original = r.attributes().value("xml:lang"_L1).isEmpty();
+                if (r.name() == "p"_L1) {
+                    const QString t = r.readElementText(QXmlStreamReader::IncludeChildElements);
+                    if (original && !t.trimmed().isEmpty())
+                        text += "<p>"_L1 + escaped(t) + "</p>"_L1;
+                } else if (r.name() == "ul"_L1 || r.name() == "ol"_L1) {
+                    QString items;
+                    while (r.readNextStartElement()) {
+                        const bool itemOriginal = r.attributes().value("xml:lang"_L1).isEmpty();
+                        const bool isItem = r.name() == "li"_L1;
+                        const QString t = r.readElementText(QXmlStreamReader::IncludeChildElements);
+                        if (isItem && itemOriginal && !t.trimmed().isEmpty())
+                            items += "<li>"_L1 + escaped(t) + "</li>"_L1;
+                    }
+                    if (!items.isEmpty())
+                        text += "<ul>"_L1 + items + "</ul>"_L1;
+                } else {
+                    r.skipCurrentElement();
+                }
+            }
+            if (lang.isEmpty() && !text.isEmpty())
+                description = text;
+        } else if (tag == "screenshots"_L1) {
+            while (r.readNextStartElement()) {
+                if (r.name() != "screenshot"_L1) {
+                    r.skipCurrentElement();
+                    continue;
+                }
+                QString source, any;
+                while (r.readNextStartElement()) {
+                    if (r.name() == "image"_L1) {
+                        const bool isSource = r.attributes().value("type"_L1) != "thumbnail"_L1;
+                        const QString t = r.readElementText().trimmed();
+                        if (t.startsWith("https://"_L1) || t.startsWith("http://"_L1)) {
+                            if (isSource && source.isEmpty())
+                                source = t;
+                            if (any.isEmpty())
+                                any = t;
+                        }
+                    } else {
+                        r.skipCurrentElement();
+                    }
+                }
+                const QString url = source.isEmpty() ? any : source;
+                if (!url.isEmpty() && info.screenshots.size() < 8)
+                    info.screenshots << url.left(500);
+            }
+        } else {
+            r.skipCurrentElement();
+        }
+    }
+    info.description = description.left(20000);
 }

@@ -47,6 +47,10 @@ public:
     Q_INVOKABLE void replaceWithInspected(const QString &id, bool moveOriginal);
     Q_INVOKABLE void cancel() { m_cancel = true; }
     Q_INVOKABLE void remove(const QString &id);
+    Q_INVOKABLE QVariantMap item(const QString &id) const { return toMap(m_library.entry(id)); }
+    QList<AppImageLibrary::Entry> entries() const { return m_library.entries(); }
+    // Lê de novo, sem executar, os AppImages importados antes da 0.1.4 (nome, descrição, licença…)
+    void completeMetadata();
     // Abre; se for a primeira vez, só emite trustRequested()
     Q_INVOKABLE void run(const QString &id);
     Q_INVOKABLE void trustAndRun(const QString &id);
@@ -59,7 +63,7 @@ signals:
     // name, version, comment, icon (data:), size, compatible, needsFuse2, path, inFolder,
     // identical (nome, se já importado), sameName [{id, name, version}], replaceId
     void inspected(const QVariantMap &info);
-    void trustRequested(const QVariantMap &item);
+    void trustRequested(const QVariantMap &item);        // item.changed: o arquivo mudou desde a confirmação
     void finished(const QString &message);
     void failed(const QString &title, const QString &message);
 
@@ -67,6 +71,7 @@ private:
     void setBusy(bool busy, const QString &text = {}, int percent = -1);
     void place(const QString &replaceId, bool move);
     QVariantMap toMap(const AppImageLibrary::Entry &e) const;
+    void launchVerified(const QString &id, AppImageLibrary::Check check);
     AppImageLibrary m_library;
     QString m_dataDir;
     AppImageFile::Info m_info;

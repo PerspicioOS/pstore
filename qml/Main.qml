@@ -3,7 +3,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Dialogs
 import QtQuick.Layouts
 import PStore
 import Perspicio.UI
@@ -13,7 +12,7 @@ GlassWindow {
 
     property string page: "home"           // home, explore, native, installed, appimages, updates, search
     property var detailsId: 0              // > 0: página do aplicativo por cima da seção atual
-    readonly property bool modalOpen: plan.opened || error.opened || importer.opened || trust.opened || removeAppImage.opened || about.opened
+    readonly property bool modalOpen: plan.opened || error.opened || importer.opened || picker.opened || trust.opened || removeAppImage.opened || about.opened
     readonly property real glassAlpha: Theme.blur && Settings.blur ? Settings.opacity / 100 : Math.max(0.95, Settings.opacity / 100)
     readonly property var titles: ({
         home: qsTr("Início"), explore: qsTr("Explorar"), native: qsTr("Apps nativos"), installed: qsTr("Instalados"),
@@ -54,9 +53,14 @@ GlassWindow {
         function onInspected(info) { win.go("appimages"); importer.openWith(info) }
         function onTrustRequested(item) {
             trust.itemId = item.id
-            trust.openWith(qsTr("Abrir %1 pela primeira vez?").arg(item.name),
-                           qsTr("AppImages não passam pela verificação dos repositórios e rodam com acesso aos seus arquivos. Continue só se você confia em quem forneceu este arquivo:\n\n%1").arg(App.displayPath(item.path)),
-                           qsTr("Confiar e abrir"))
+            if (item.changed)
+                trust.openWith(qsTr("%1 foi alterado").arg(item.name),
+                               qsTr("O conteúdo deste arquivo não é mais o mesmo que você confirmou. Ele pode ter sido trocado ou modificado fora da PStore. Continue só se você sabe o que mudou e confia na origem:\n\n%1").arg(App.displayPath(item.path)),
+                               qsTr("Confiar e abrir"))
+            else
+                trust.openWith(qsTr("Abrir %1 pela primeira vez?").arg(item.name),
+                               qsTr("AppImages não passam pela verificação dos repositórios e rodam com acesso aos seus arquivos. Continue só se você confia em quem forneceu este arquivo:\n\n%1").arg(App.displayPath(item.path)),
+                               qsTr("Confiar e abrir"))
         }
         function onFinished(message) { toast.show(message) }
         function onFailed(title, message) { error.show(title, message, "") }
@@ -184,7 +188,7 @@ GlassWindow {
                     }
                 }
                 Slot { id: explore; wanted: win.page === "explore"; sourceComponent: BrowsePage { onAppClicked: id => win.showApp(id) } }
-                Slot { wanted: win.page === "native"; sourceComponent: NativePage {} }
+                Slot { wanted: win.page === "native"; sourceComponent: NativePage { onAppClicked: id => win.showApp(id) } }
                 Slot { wanted: win.page === "installed"; sourceComponent: BrowsePage { mode: "installed"; onAppClicked: id => win.showApp(id) } }
                 Slot {
                     wanted: win.page === "search"
@@ -196,18 +200,19 @@ GlassWindow {
                     sourceComponent: AppImagesPage {
                         onImportRequested: win.chooseAppImage("")
                         onReplaceRequested: id => win.chooseAppImage(id)
-                        onRemoveRequested: item => {
-                            removeAppImage.itemId = item.id
-                            removeAppImage.openWith(qsTr("Remover %1?").arg(item.name),
-                                qsTr("O arquivo vai para a lixeira e sai do menu de aplicativos. As configurações e os dados pessoais do aplicativo não são apagados."), qsTr("Remover"))
-                        }
+                        onRemoveRequested: item => win.askRemoveAppImage(item)
+                        onAppClicked: id => win.showApp(id)
                     }
                 }
                 Loader {
                     id: details
                     anchors.fill: parent
                     active: win.detailsId > 0
-                    sourceComponent: DetailsPage { appId: win.detailsId }
+                    sourceComponent: DetailsPage {
+                        appId: win.detailsId
+                        onReplaceAppImage: id => win.chooseAppImage(id)
+                        onRemoveAppImage: item => win.askRemoveAppImage(item)
+                    }
                 }
             }
 
@@ -215,9 +220,16 @@ GlassWindow {
         }
     }
 
+    function askRemoveAppImage(item) {
+        removeAppImage.itemId = item.id
+        removeAppImage.openWith(qsTr("Remover %1?").arg(item.name),
+            qsTr("O arquivo vai para a lixeira e sai do menu de aplicativos. As configurações e os dados pessoais do aplicativo não são apagados."), qsTr("Remover"))
+    }
+    // Importar e substituir usam o mesmo seletor
     function chooseAppImage(replaceId) {
-        fileDialog.replaceId = replaceId
-        fileDialog.open()
+        if (AppImages.busy) return
+        picker.replaceId = replaceId
+        picker.openAt(App.downloadsFolder)
     }
 
     GlassMenu {
@@ -261,7 +273,12 @@ GlassWindow {
     ConfirmDialog {
         id: removeAppImage
         property string itemId
-        onConfirmed: AppImages.remove(itemId)
+        onConfirmed: {
+            // A ficha de um AppImage que só existia como arquivo deixa de existir
+            const app = win.detailsId > 0 ? Store.app(win.detailsId) : ({})
+            if (Store.appIdForAppImage(itemId) === win.detailsId && (app.offers ?? []).length <= 1) win.detailsId = 0
+            AppImages.remove(itemId)
+        }
     }
     ConfirmDialog {
         id: leave
@@ -277,13 +294,12 @@ GlassWindow {
         description: qsTr("Your apps. Your choice.\nLoja de aplicativos do Perspicio OS")
         details: qsTr("Software livre · Licença MIT\nSem anúncios, sem rastreamento, sem contas.")
     }
-    FileDialog {
-        id: fileDialog
+    FilePicker {
+        id: picker
         property string replaceId
         title: replaceId === "" ? qsTr("Importar AppImage") : qsTr("Escolher a nova versão")
-        currentFolder: App.downloadsFolder
-        nameFilters: [qsTr("AppImage (*.AppImage *.appimage)"), qsTr("Todos os arquivos (*)")]
-        onAccepted: AppImages.inspect(selectedFile, replaceId)
+        acceptText: replaceId === "" ? qsTr("Importar") : qsTr("Escolher")
+        onFileChosen: path => AppImages.inspectPath(path, replaceId)
     }
 
     DropArea {

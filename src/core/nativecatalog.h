@@ -58,6 +58,8 @@ public:
     // replaces: o pacote instalado tem o nome antigo e o novo já está no repositório
     QVariantMap state(const App &app, const CatalogDb &db, const RepoPackages &repo) const;
     bool isInstalled(const QString &package, const CatalogDb &db) const;
+    // Licença declarada pelo pacote instalado (/usr/share/doc/PACOTE/copyright, formato DEP-5)
+    static QString installedLicense(const QString &package, const QString &docDir = QStringLiteral("/usr/share/doc"));
 
 private:
     QString m_origin;

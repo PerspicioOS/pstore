@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4 — 2026-12-24
+
+- Seletor de arquivos próprio, no visual Liquid Glass da Perspicio UI (temas claro e escuro), com acesso direto à pasta pessoal, a Downloads, ao sistema de arquivos e aos dispositivos externos montados. É o mesmo para importar e para substituir AppImages, e mostra só AppImages ou todos os arquivos. Substitui o diálogo genérico do Qt, que tinha textos em inglês.
+- Os textos do próprio Qt passam a usar o idioma do sistema quando a tradução está instalada.
+- Fichas técnicas também para aplicativos nativos e AppImages: basta clicar na linha. É o mesmo componente dos DEB e Flatpak, com nome, ícone, versão, tamanho, descrição, desenvolvedor, licença, origem, página oficial e capturas de tela, só quando essas informações existem.
+- AppImages: ações Abrir, Substituir e Remover na ficha; nome, descrição, licença, desenvolvedor, página e capturas lidos do AppStream embutido no arquivo, sem executá-lo. AppImages importados por versões anteriores são lidos de novo em segundo plano, uma vez.
+- AppImages importados aparecem na pesquisa geral. DEB, Flatpak e AppImage do mesmo aplicativo ficam na mesma ficha só quando o identificador AppStream ou o nome do .desktop é idêntico; nomes parecidos não bastam. Cada formato mantém versão, estado, origem e ações próprios.
+- Segurança: a confirmação de abertura de um AppImage fica ligada ao conteúdo do arquivo (SHA-256). Se o arquivo for substituído ou alterado, a PStore pede confirmação de novo, também quando ele é aberto pelo menu do sistema. Pelo menu, um arquivo já confirmado e inalterado abre direto, sem mostrar a janela da PStore.
+- Testes novos: catálogo unificado (sem duplicar e sem associar por nome), AppStream embutido, confiança por conteúdo, migração dos dados da 0.1.3, seletor de arquivos e leitura das listas do APT.
+
 ## 0.1.3 — 2026-12-23
 
 - Automated Debian builds and cryptographically verified build provenance.

@@ -285,10 +285,11 @@ bool CatalogDb::setInstalled(const QJsonObject &message)
 
     QSqlQuery q(m_db);
     // Desfaz os acréscimos anteriores (a tabela de pesquisa exige os mesmos textos da inclusão)
+    // Os extras (2: AppImages, 3: nativos) dependem destes: são refeitos logo depois (setExtras)
     q.exec(u"INSERT INTO search(search,rowid,name,alt,keywords,summary)"
-           " SELECT 'delete', a.id, a.name, a.key, '', a.summary FROM apps a WHERE a.local=1"_s);
-    q.exec(u"DELETE FROM offers WHERE local=1"_s);
-    q.exec(u"DELETE FROM apps WHERE local=1"_s);
+           " SELECT 'delete', a.id, a.name, a.key, '', a.summary FROM apps a WHERE a.local IN (1,2,3)"_s);
+    q.exec(u"DELETE FROM offers WHERE local IN (1,2,3)"_s);
+    q.exec(u"DELETE FROM apps WHERE local IN (1,2,3)"_s);
     q.exec(u"DELETE FROM installed"_s);
 
     QSqlQuery add(m_db);
@@ -369,5 +370,68 @@ bool CatalogDb::setInstalled(const QJsonObject &message)
         if (!isKnown(u"deb"_s, package, u""_s))
             addLocal(u"deb"_s, package, u""_s, u""_s, packages.value(package), o.value("desktop"_L1).toString(), o);
     }
+    return m_db.commit();
+}
+
+bool CatalogDb::setExtras(const QList<Extra> &natives, const QList<Extra> &appImages)
+{
+    if (!isOpen() || !m_db.transaction())
+        return false;
+    QSqlQuery q(m_db);
+    q.exec(u"INSERT INTO search(search,rowid,name,alt,keywords,summary)"
+           " SELECT 'delete', a.id, a.name, a.key, '', a.summary FROM apps a WHERE a.local IN (2,3)"_s);
+    q.exec(u"DELETE FROM offers WHERE local IN (2,3)"_s);
+    q.exec(u"DELETE FROM apps WHERE local IN (2,3)"_s);
+    q.exec(u"DELETE FROM installed WHERE format='appimage'"_s);
+
+    QSqlQuery newApp(m_db), newOffer(m_db), newSearch(m_db), fill(m_db), installed(m_db), existing(m_db);
+    newApp.prepare(u"INSERT INTO apps(id,key,name,summary,icon,categories,local) VALUES(?,?,?,?,?,0,?)"_s);
+    newOffer.prepare(u"INSERT INTO offers(app,format,ref,appstream_id,origin,scope,version,license,homepage,developer,"
+                     "summary,description,desktop_id,screenshots,local) VALUES(?,?,?,?,?,'',?,?,?,?,?,?,?,?,?)"_s);
+    newSearch.prepare(u"INSERT INTO search(rowid,name,alt,keywords,summary) VALUES(?,?,?,'',?)"_s);
+    fill.prepare(u"UPDATE offers SET origin=CASE WHEN origin='' THEN ? ELSE origin END,"
+                 " homepage=CASE WHEN homepage='' THEN ? ELSE homepage END,"
+                 " developer=CASE WHEN developer='' THEN ? ELSE developer END,"
+                 " license=CASE WHEN license='' THEN ? ELSE license END,"
+                 " summary=CASE WHEN summary='' THEN ? ELSE summary END WHERE format=? AND ref=?"_s);
+    installed.prepare(u"INSERT OR REPLACE INTO installed(format,ref,scope,version,origin) VALUES(?,?,'',?,'')"_s);
+    existing.prepare(u"SELECT 1 FROM offers WHERE format=? AND ref=? LIMIT 1"_s);
+
+    auto add = [&](const Extra &e, int local) {
+        auto bind = [](QSqlQuery &query, const QVariantList &values) {
+            for (const QVariant &v : values)
+                query.addBindValue(v);
+            return query.exec();
+        };
+        if (e.fillExisting) {
+            bind(existing, {e.format, e.ref});
+            const bool found = existing.next();
+            existing.finish();
+            if (found) {
+                bind(fill, {e.origin + ""_L1, e.homepage + ""_L1, e.developer + ""_L1, e.license + ""_L1, e.summary + ""_L1, e.format, e.ref});
+                return;
+            }
+        }
+        qint64 app = 0;
+        for (const QString &k : e.matchKeys)
+            if (!k.isEmpty() && (app = idForKey(k)) != 0)
+                break;
+        if (app == 0) {
+            app = e.id;
+            const QString name = e.name.isEmpty() ? e.key : e.name;
+            bind(newApp, {app, e.key, name, e.summary + ""_L1, e.icon + ""_L1, local});
+            bind(newSearch, {app, name, e.key, e.summary + ""_L1});
+        }
+        const QString shots = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(e.screenshots)).toJson(QJsonDocument::Compact));
+        bind(newOffer, {app, e.format, e.ref, e.appstreamId + ""_L1, e.origin + ""_L1, e.version + ""_L1, e.license + ""_L1,
+                        e.homepage + ""_L1, e.developer + ""_L1, e.summary + ""_L1, e.description + ""_L1, e.desktopId + ""_L1, shots, local});
+        if (e.installed)
+            bind(installed, {e.format, e.ref, e.version + ""_L1});
+    };
+    // Nativos antes: um AppImage do mesmo aplicativo entra na ficha dele
+    for (const Extra &e : natives)
+        add(e, 3);
+    for (const Extra &e : appImages)
+        add(e, 2);
     return m_db.commit();
 }

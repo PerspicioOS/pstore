@@ -7,17 +7,26 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QProcess>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QSqlError>
 #include <QSqlQuery>
 #include <QStorageInfo>
 #include <QUuid>
+
+#include <sys/stat.h>
 
 using namespace Qt::StringLiterals;
 
 namespace {
 
-constexpr auto kColumns = "id,name,version,comment,categories,wmclass,path,icon,sha256,size,trusted,added"_L1;
+constexpr auto kColumns = "id,name,version,comment,categories,wmclass,path,icon,sha256,size,trusted,added,"
+    "rowid,trusted_sha256,trusted_stat,desktop_id,appstream_id,summary,description,license,developer,homepage,screenshots,metadata"_L1;
+constexpr auto kInsertColumns = "id,name,version,comment,categories,wmclass,path,icon,sha256,size,trusted,added,"
+    "trusted_sha256,trusted_stat,desktop_id,appstream_id,summary,description,license,developer,homepage,screenshots,metadata"_L1;
 
 QString tr_(const char *s) { return QCoreApplication::translate("AppImageLibrary", s); }
 
@@ -36,6 +45,21 @@ AppImageLibrary::Entry readEntry(const QSqlQuery &q)
     e.size = q.value(9).toLongLong();
     e.trusted = q.value(10).toBool();
     e.added = QDateTime::fromSecsSinceEpoch(q.value(11).toLongLong());
+    e.rowid = q.value(12).toLongLong();
+    e.trustedSha256 = q.value(13).toByteArray();
+    e.trustedStat = q.value(14).toString();
+    e.desktopId = q.value(15).toString();
+    e.appstreamId = q.value(16).toString();
+    e.summary = q.value(17).toString();
+    e.description = q.value(18).toString();
+    e.license = q.value(19).toString();
+    e.developer = q.value(20).toString();
+    e.homepage = q.value(21).toString();
+    for (const QJsonValue &v : QJsonDocument::fromJson(q.value(22).toByteArray()).array())
+        e.screenshots << v.toString();
+    e.metadata = q.value(23).toInt();
+    // Sem o registro do conteúdo confirmado, não há confiança
+    e.trusted = e.trusted && !e.trustedSha256.isEmpty();
     return e;
 }
 
@@ -45,20 +69,6 @@ QString desktopValue(QString v)
     static const QRegularExpression control(u"[\\x00-\\x1f]"_s);
     v.replace(control, u" "_s);
     return v.replace(u'\\', u"\\\\"_s);
-}
-
-// Argumento de Exec= entre aspas, conforme a especificação (e "%" dobrado)
-QString execArgument(const QString &a)
-{
-    QString out;
-    for (const QChar c : a) {
-        if (c == u'"' || c == u'`' || c == u'$' || c == u'\\')
-            out += u"\\\\"_s;                 // a barra é interpretada duas vezes: valor e argumento
-        if (c == u'\\')
-            out += u"\\"_s;
-        out += c == u'%' ? u"%%"_s : QString(c);
-    }
-    return u'"' + out + u'"';
 }
 
 }   // namespace
@@ -79,6 +89,36 @@ AppImageLibrary::AppImageLibrary(const QString &dataDir, const QString &applicat
     q.exec(u"CREATE TABLE IF NOT EXISTS appimages(id TEXT PRIMARY KEY, name TEXT NOT NULL, version TEXT, comment TEXT,"
            " categories TEXT, wmclass TEXT, path TEXT NOT NULL, icon TEXT, sha256 TEXT NOT NULL, size INTEGER,"
            " trusted INTEGER NOT NULL DEFAULT 0, added INTEGER NOT NULL)"_s);
+    migrate();
+}
+
+// Versão 1 (PStore 0.1.4): metadados AppStream e confiança ligada ao conteúdo. Quem já tinha
+// confirmado continua confiando no conteúdo importado; se o arquivo mudou desde então, a
+// próxima abertura pede confirmação de novo.
+void AppImageLibrary::migrate()
+{
+    {
+        QSqlQuery version(m_db);
+        if (!version.exec(u"PRAGMA user_version"_s) || !version.next() || version.value(0).toInt() >= 1)
+            return;
+    }
+    if (!m_db.transaction())
+        return;
+    QSqlQuery q(m_db);
+    for (const char *column : {"trusted_sha256 TEXT NOT NULL DEFAULT ''", "trusted_stat TEXT NOT NULL DEFAULT ''",
+                               "desktop_id TEXT NOT NULL DEFAULT ''", "appstream_id TEXT NOT NULL DEFAULT ''",
+                               "summary TEXT NOT NULL DEFAULT ''", "description TEXT NOT NULL DEFAULT ''",
+                               "license TEXT NOT NULL DEFAULT ''", "developer TEXT NOT NULL DEFAULT ''",
+                               "homepage TEXT NOT NULL DEFAULT ''", "screenshots TEXT NOT NULL DEFAULT '[]'",
+                               "metadata INTEGER NOT NULL DEFAULT 0"})
+        q.exec("ALTER TABLE appimages ADD COLUMN "_L1 + QLatin1StringView(column));     // já existentes: ignorado
+    q.exec(u"UPDATE appimages SET trusted_sha256=sha256 WHERE trusted=1 AND trusted_sha256=''"_s);
+    q.exec(u"PRAGMA user_version=1"_s);
+    if (!m_db.commit())
+        return;
+    // O menu passa a sempre conferir o arquivo antes de abrir
+    for (const Entry &e : entries())
+        writeDesktop(e);
 }
 
 AppImageLibrary::~AppImageLibrary()
@@ -126,12 +166,30 @@ QList<AppImageLibrary::Entry> AppImageLibrary::findByName(const QString &name) c
 bool AppImageLibrary::save(const Entry &e)
 {
     QSqlQuery q(m_db);
-    q.prepare("INSERT OR REPLACE INTO appimages("_L1 + kColumns + ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?)"_L1);
+    // UPSERT mantém o rowid, que é o identificador do aplicativo na loja
+    q.prepare("INSERT INTO appimages("_L1 + kInsertColumns + ") VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+              " ON CONFLICT(id) DO UPDATE SET name=excluded.name, version=excluded.version, comment=excluded.comment,"
+              " categories=excluded.categories, wmclass=excluded.wmclass, path=excluded.path, icon=excluded.icon,"
+              " sha256=excluded.sha256, size=excluded.size, trusted=excluded.trusted, added=excluded.added,"
+              " trusted_sha256=excluded.trusted_sha256, trusted_stat=excluded.trusted_stat, desktop_id=excluded.desktop_id,"
+              " appstream_id=excluded.appstream_id, summary=excluded.summary, description=excluded.description,"
+              " license=excluded.license, developer=excluded.developer, homepage=excluded.homepage,"
+              " screenshots=excluded.screenshots, metadata=excluded.metadata"_L1);
+    const bool trusted = e.trusted && !e.trustedSha256.isEmpty();
     const QVariantList values{e.id, e.name, e.version, e.comment, e.categories, e.wmClass, e.path, e.icon,
-                              QString::fromLatin1(e.sha256), e.size, e.trusted ? 1 : 0, e.added.toSecsSinceEpoch()};
+                              QString::fromLatin1(e.sha256), e.size, trusted ? 1 : 0, e.added.toSecsSinceEpoch(),
+                              QString::fromLatin1(trusted ? e.trustedSha256 : QByteArray()) + ""_L1, (trusted ? e.trustedStat : QString()) + ""_L1,
+                              // Colunas NOT NULL: texto vazio, nunca nulo
+                              e.desktopId + ""_L1, e.appstreamId + ""_L1, e.summary + ""_L1, e.description + ""_L1,
+                              e.license + ""_L1, e.developer + ""_L1, e.homepage + ""_L1,
+                              QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(e.screenshots)).toJson(QJsonDocument::Compact)),
+                              e.metadata};
     for (const QVariant &v : values)
         q.addBindValue(v);
-    return q.exec();
+    if (q.exec())
+        return true;
+    qWarning("PStore: %s", qPrintable(q.lastError().text()));
+    return false;
 }
 
 QString AppImageLibrary::safeFileName(const QString &name)
@@ -164,16 +222,14 @@ QString AppImageLibrary::writeIcon(const QString &id, const AppImageFile::Info &
 bool AppImageLibrary::writeDesktop(const Entry &e) const
 {
     QDir().mkpath(m_data + u"/applications"_s);
-    // Antes da primeira confirmação o menu passa pela PStore, que pergunta. Depois aponta direto
-    // para o arquivo e continua funcionando mesmo sem a PStore.
-    const QString exec = e.trusted ? execArgument(e.path) : "pstore --run-appimage "_L1 + e.id;
+    // O menu sempre passa pela PStore: ela confere se o arquivo ainda é o que o usuário confirmou
+    // e abre direto, sem mostrar a janela; só pergunta na primeira vez ou se o arquivo mudou.
+    const QString exec = "pstore --run-appimage "_L1 + e.id;
     QString text = u"[Desktop Entry]\nType=Application\nVersion=1.5\n"_s;
     text += "Name="_L1 + desktopValue(e.name) + u'\n';
     if (!e.comment.isEmpty())
         text += "Comment="_L1 + desktopValue(e.comment) + u'\n';
     text += "Exec="_L1 + exec + u'\n';
-    if (e.trusted)
-        text += "TryExec="_L1 + desktopValue(e.path) + u'\n';
     text += "Icon="_L1 + (e.icon.isEmpty() ? u"application-x-executable"_s : desktopValue(e.icon)) + u'\n';
     QString categories = desktopValue(e.categories);
     if (categories.isEmpty())
@@ -258,6 +314,15 @@ QString AppImageLibrary::import(const QString &source, const AppImageFile::Info 
     e.sha256 = info.sha256;
     e.size = info.size;
     e.added = QDateTime::currentDateTime();
+    e.desktopId = info.desktopId;
+    e.appstreamId = info.appstreamId;
+    e.summary = info.summary;
+    e.description = info.description;
+    e.license = info.license;
+    e.developer = info.developer;
+    e.homepage = info.homepage;
+    e.screenshots = info.screenshots;
+    e.metadata = kMetadataVersion;
     e.icon = writeIcon(e.id, info);
     if (!save(e) || !writeDesktop(e))
         return tr_("O arquivo foi copiado, mas não pôde ser registrado no menu.");
@@ -287,7 +352,19 @@ QString AppImageLibrary::replace(const QString &id, const QString &source, const
     e.version = info.version;
     e.sha256 = info.sha256;
     e.size = info.size;
-    e.trusted = false;
+    e.trusted = false;                   // conteúdo novo: nova confirmação
+    e.trustedSha256.clear();
+    e.trustedStat.clear();
+    e.comment = info.comment.isEmpty() ? e.comment : info.comment;
+    e.desktopId = info.desktopId;
+    e.appstreamId = info.appstreamId;
+    e.summary = info.summary;
+    e.description = info.description;
+    e.license = info.license;
+    e.developer = info.developer;
+    e.homepage = info.homepage;
+    e.screenshots = info.screenshots;
+    e.metadata = kMetadataVersion;
     if (const QString icon = writeIcon(id, info); !icon.isEmpty()) {
         if (!e.icon.isEmpty() && e.icon != icon)
             QFile::remove(e.icon);
@@ -317,13 +394,91 @@ QString AppImageLibrary::remove(const QString &id)
     return {};
 }
 
+QString AppImageLibrary::fileSignature(const QString &path)
+{
+    struct stat st = {};
+    if (::stat(QFile::encodeName(path).constData(), &st) != 0)
+        return {};
+    return u"%1:%2:%3:%4.%5:%6.%7"_s.arg(st.st_dev).arg(st.st_ino).arg(st.st_size)
+        .arg(st.st_mtim.tv_sec).arg(st.st_mtim.tv_nsec).arg(st.st_ctim.tv_sec).arg(st.st_ctim.tv_nsec);
+}
+
+bool AppImageLibrary::launch(const QString &path)
+{
+    QProcess p;
+    p.setProgram(path);
+    p.setWorkingDirectory(QDir::homePath());
+    p.setStandardInputFile(QProcess::nullDevice());
+    p.setStandardOutputFile(QProcess::nullDevice());
+    p.setStandardErrorFile(QProcess::nullDevice());
+    return p.startDetached();
+}
+
+QByteArray AppImageLibrary::hashFile(const QString &path)
+{
+    QFile f(path);
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    if (!f.open(QIODevice::ReadOnly) || !hash.addData(&f))
+        return {};
+    return hash.result().toHex();
+}
+
 bool AppImageLibrary::trust(const QString &id)
 {
     Entry e = entry(id);
     if (!e.isValid() || e.missing())
         return false;
+    // Permissão primeiro (ela muda a assinatura do arquivo). A assinatura vem antes da leitura:
+    // se o arquivo mudar durante a soma, a próxima abertura confere o conteúdo de novo.
     if (!QFile::setPermissions(e.path, QFile::permissions(e.path) | QFile::ExeOwner | QFile::ExeGroup | QFile::ExeOther))
         return false;
+    const QString signature = fileSignature(e.path);
+    const QByteArray sha = hashFile(e.path);
+    if (sha.isEmpty() || signature.isEmpty())
+        return false;
     e.trusted = true;
+    e.trustedSha256 = sha;
+    e.trustedStat = fileSignature(e.path) == signature ? signature : QString();
     return save(e) && writeDesktop(e);
+}
+
+AppImageLibrary::Check AppImageLibrary::verify(const QString &id)
+{
+    Entry e = entry(id);
+    if (!e.isValid())
+        return Check::Unknown;
+    if (e.missing())
+        return Check::Missing;
+    if (!e.trusted)
+        return Check::NotTrusted;
+    const QString signature = fileSignature(e.path);
+    if (!signature.isEmpty() && signature == e.trustedStat)
+        return Check::Trusted;
+    // Algo mudou no sistema de arquivos (ou é a primeira conferência): vale o conteúdo
+    const QByteArray sha = hashFile(e.path);
+    if (!sha.isEmpty() && sha == e.trustedSha256) {
+        e.trustedStat = fileSignature(e.path) == signature ? signature : QString();
+        save(e);
+        return Check::Trusted;
+    }
+    // Não abre. O registro da confirmação antiga fica: até o usuário confirmar o conteúdo novo,
+    // toda tentativa (pelo menu ou pela loja) mostra que o arquivo foi alterado.
+    return Check::Changed;
+}
+
+bool AppImageLibrary::setMetadata(const QString &id, const AppImageFile::Info &info)
+{
+    Entry e = entry(id);
+    if (!e.isValid() || !info.valid)
+        return false;
+    e.desktopId = info.desktopId;
+    e.appstreamId = info.appstreamId;
+    e.summary = info.summary;
+    e.description = info.description;
+    e.license = info.license;
+    e.developer = info.developer;
+    e.homepage = info.homepage;
+    e.screenshots = info.screenshots;
+    e.metadata = kMetadataVersion;
+    return save(e);
 }

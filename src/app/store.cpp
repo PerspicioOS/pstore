@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Perspicio OS
 #include "store.h"
 
+#include "appimages.h"
 #include "core/backendprocess.h"
 #include "core/packagekit.h"
 #include "settings.h"
@@ -139,6 +140,8 @@ void Store::readInstalled()
     BackendProcess::start({u"installed"_s}, this, [this](const QJsonObject &m) {
         m_readingInstalled = false;
         const bool updated = m.value("event"_L1) == "installed"_L1 && m_db.setInstalled(m);
+        if (updated)
+            m_db.setExtras(nativeExtras(), appImageExtras());
         loadNative();
         if (updated) {
             ++m_revision;
@@ -229,6 +232,107 @@ QVariantList Store::nativeApps() const
     return out;
 }
 
+QVariantMap Store::nativeStateFor(const QString &package) const
+{
+    if (package.isEmpty())
+        return {};
+    for (const NativeCatalog::App &app : nativeCatalog().apps()) {
+        if (app.package != package && !app.formerPackages.contains(package))
+            continue;
+        const QVariantMap state = nativeCatalog().state(app, m_db, m_nativeRepoPackages);
+        // Um pacote antigo só conta enquanto é ele que está instalado
+        if (app.package == package || state.value(u"ref"_s) == package)
+            return state;
+    }
+    return {};
+}
+
+qint64 Store::appIdForNative(const QString &package) const
+{
+    const QVariantMap state = nativeStateFor(package);
+    return state.isEmpty() ? 0 : m_db.appForRef(u"deb"_s, state.value(u"ref"_s).toString()).value(u"id"_s).toLongLong();
+}
+
+qint64 Store::appIdForAppImage(const QString &id) const
+{
+    return m_db.appForRef(u"appimage"_s, id).value(u"id"_s).toLongLong();
+}
+
+// Só o que o sistema informa: disponibilidade e versão vêm do APT; o que não se sabe fica vazio
+QList<CatalogDb::Extra> Store::nativeExtras() const
+{
+    QList<CatalogDb::Extra> list;
+    const QList<NativeCatalog::App> &apps = nativeCatalog().apps();
+    for (qsizetype i = 0; i < apps.size(); ++i) {
+        const NativeCatalog::App &app = apps.at(i);
+        const QVariantMap state = nativeCatalog().state(app, m_db, m_nativeRepoPackages);
+        const bool installed = state.value(u"installed"_s).toBool();
+        if (!installed && !state.value(u"available"_s).toBool())
+            continue;
+        CatalogDb::Extra e;
+        e.id = CatalogDb::kNativeBase + i;
+        e.key = CatalogDb::normalizeId(app.desktopId);
+        e.matchKeys = {e.key};
+        e.name = app.name;
+        e.summary = app.description;
+        e.icon = state.value(u"icon"_s).toString();
+        e.format = u"deb"_s;
+        e.ref = state.value(u"ref"_s).toString();
+        e.origin = nativeCatalog().originLabel(nativeCatalog().origin());
+        e.homepage = app.repository;
+        e.desktopId = state.value(u"desktopId"_s).toString();
+        e.version = state.value(u"availableVersion"_s).toString();
+        if (installed) {
+            e.fillExisting = true;
+            // Mantenedor do pacote instalado, sem o endereço de e-mail
+            e.developer = m_db.installedOrigin(u"deb"_s, e.ref).section(u'<', 0, 0).trimmed();
+            e.license = NativeCatalog::installedLicense(e.ref);
+        }
+        list.append(e);
+    }
+    return list;
+}
+
+QList<CatalogDb::Extra> Store::appImageExtras() const
+{
+    QList<CatalogDb::Extra> list;
+    if (!AppImages::instance())
+        return list;
+    for (const AppImageLibrary::Entry &a : AppImages::instance()->entries()) {
+        CatalogDb::Extra e;
+        e.id = CatalogDb::kAppImageBase + a.rowid;
+        e.key = "appimage:"_L1 + a.id;
+        // Correspondência só por identificador exato, nunca pelo nome
+        for (const QString &k : {a.appstreamId, a.desktopId})
+            if (const QString n = CatalogDb::normalizeId(k.trimmed()); !n.isEmpty() && !e.matchKeys.contains(n))
+                e.matchKeys << n;
+        e.name = a.name;
+        e.summary = a.summary.isEmpty() ? a.comment : a.summary;
+        e.icon = a.icon.isEmpty() ? u"theme:application-x-executable"_s : a.icon;
+        e.format = u"appimage"_s;
+        e.ref = a.id;
+        e.appstreamId = a.appstreamId;
+        e.version = a.version;
+        e.license = a.license;
+        e.homepage = a.homepage;
+        e.developer = a.developer;
+        e.description = a.description;
+        e.desktopId = a.desktopId;
+        e.screenshots = a.screenshots;
+        e.installed = true;
+        list.append(e);
+    }
+    return list;
+}
+
+void Store::applyExtras()
+{
+    if (!m_db.isOpen() || !m_db.setExtras(nativeExtras(), appImageExtras()))
+        return;
+    ++m_revision;
+    emit catalogChanged();
+}
+
 // O que o repositório do Perspicio OS oferece. Sem rede e sem versões fixas no código:
 // - as listas que o APT baixou e conferiu dizem se o repositório está disponível (campo Origin);
 // - o PackageKit diz o candidato de cada pacote. Quando a versão do repositório já está instalada,
@@ -277,6 +381,7 @@ void Store::loadNative()
         }
         ++m_nativeRevision;
         emit nativeChanged();
+        applyExtras();
         if (std::exchange(m_loadNativeAgain, false))
             loadNative();
     });
@@ -328,6 +433,10 @@ void Store::loadOfferInfo(const QVariantMap &offer)
 {
     const qint64 id = offer.value(u"id"_s).toLongLong();
     const QString ref = offer.value(u"ref"_s).toString();
+    if (offer.value(u"format"_s) == "appimage"_L1) {
+        emit offerInfo(id, {{u"loaded"_s, true}});        // tudo é local e já está na ficha
+        return;
+    }
     if (offer.value(u"format"_s) == "flatpak"_L1) {
         BackendProcess::start({u"size"_s, offer.value(u"scope"_s).toString(), offer.value(u"origin"_s).toString(), ref}, this,
                               [this, id](const QJsonObject &m) {

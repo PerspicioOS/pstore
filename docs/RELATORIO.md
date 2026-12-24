@@ -1,5 +1,33 @@
 # Relatório técnico — PStore
 
+## 0.1.4
+
+Ambiente de teste: Ubuntu 25.04 em contêiner com KDE Frameworks, PackageKit 1.3.0, Perspicio UI 0.1.1 do repositório oficial e o DEB compilado contra o Qt 6.8.2, a versão do Debian 13. Não é o Debian 13 em hardware físico. Os AppImages de teste foram montados com o runtime oficial `type2-runtime`. Como o contêiner não tem FUSE, a execução usou `APPIMAGE_EXTRACT_AND_RUN=1`. O pendrive foi simulado com uma imagem ext4 montada em `/media/ana/PENDRIVE`.
+
+| Item | Resultado |
+|---|---|
+| Testes automáticos (5 conjuntos, 2 novos casos de catálogo, 3 de AppImages, 5 do seletor, 2 nativos) | Todos passam |
+| Seletor: pasta pessoal, Downloads, sistema de arquivos e pendrive | Aparecem; navegação por clique, duplo clique e teclado |
+| Seletor nos temas claro e escuro | Cores da Perspicio UI nos dois |
+| Importar do pendrive (copiar) | Arquivo em `~/Applications`; original intacto no pendrive |
+| Substituir pela ficha, com o mesmo seletor | Versão nova no lugar; a antiga na lixeira; nova confirmação pedida |
+| Pesquisa “vlc” com o AppImage do VLC (`org.videolan.vlc`) | Uma ficha, com AppImage instalado e DEB não instalado, cada um com sua versão, origem e ações |
+| Pesquisa “gimp” com um AppImage que só tem `gimp.desktop` | Duas fichas: o nome parecido não junta |
+| Ficha de AppImage com AppStream embutido | Desenvolvedor, licença, descrição e página oficial; campos ausentes não aparecem |
+| Fichas de nativos (instalado, não instalado, com atualização) | Origem “Perspicio OS”, versões do APT, Instalar/Atualizar/Abrir/Remover conforme o estado |
+| Primeira abertura pela loja | Pergunta; depois de confirmar, executa |
+| Pelo menu, arquivo confirmado | Abre direto em cerca de 0,04 s, sem janela |
+| Pelo menu, arquivo alterado depois da confirmação | Não executa; a janela avisa que o arquivo foi alterado |
+| Remover pela ficha | Atalho do menu apagado, arquivo na lixeira, original em Downloads preservado |
+| AppImage importado por versão anterior | Metadados lidos de novo em segundo plano, uma vez |
+| Abertura da janela | Cerca de 0,3 s, como na 0.1.2 |
+
+Observações:
+
+- O menu passa a abrir AppImages sempre por `pstore --run-appimage`. Antes, depois da primeira confirmação, ele apontava direto para o arquivo, e uma alteração passaria sem aviso. O caminho rápido não cria a janela: confere a assinatura do arquivo e, só se ela mudou, a soma SHA-256. Com isso, os AppImages dependem da PStore instalada para abrir pelo menu.
+- Os textos do diálogo genérico do Qt apareciam em inglês. O seletor próprio resolve isso. Além disso, as traduções do Qt são carregadas quando o pacote de traduções (`qt6-translations-l10n`) está instalado. Isso não acrescenta dependência.
+- Capturas de tela de AppImages vêm do AppStream embutido como endereços da web. Elas seguem a mesma opção “Capturas de tela” das outras fichas.
+
 ## 0.1.2
 
 Mesmo ambiente da 0.1.1 (Ubuntu 25.04 em contêiner, PackageKit 1.3.0, DEB compilado contra o Qt 6.8.2). O repositório real `perspicio-apt` foi servido localmente, com a chave oficial em `Signed-By`, porque o endereço `perspicioos.github.io` não é acessível daqui. A assinatura foi conferida (`Good signature`) e a origem informada pelo PackageKit foi `perspicio_os-alpha-main`.
