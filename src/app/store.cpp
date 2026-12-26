@@ -10,6 +10,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -215,7 +217,7 @@ QStringList Store::highlights() const
             u"com.calibre_ebook.calibre"_s};
 }
 
-const NativeCatalog &Store::nativeCatalog()
+const NativeCatalog &Store::bundledCatalog()
 {
     static const NativeCatalog catalog = [] {
         QFile f(u":/pstore/native.json"_s);
@@ -227,8 +229,8 @@ const NativeCatalog &Store::nativeCatalog()
 QVariantList Store::nativeApps() const
 {
     QVariantList out;
-    for (const NativeCatalog::App &app : nativeCatalog().apps())
-        out.append(nativeCatalog().state(app, m_db, m_nativeRepoPackages));
+    for (const NativeCatalog::App &app : m_nativeCatalog.apps())
+        out.append(m_nativeCatalog.state(app, m_db, m_nativeRepoPackages));
     return out;
 }
 
@@ -236,10 +238,10 @@ QVariantMap Store::nativeStateFor(const QString &package) const
 {
     if (package.isEmpty())
         return {};
-    for (const NativeCatalog::App &app : nativeCatalog().apps()) {
+    for (const NativeCatalog::App &app : m_nativeCatalog.apps()) {
         if (app.package != package && !app.formerPackages.contains(package))
             continue;
-        const QVariantMap state = nativeCatalog().state(app, m_db, m_nativeRepoPackages);
+        const QVariantMap state = m_nativeCatalog.state(app, m_db, m_nativeRepoPackages);
         // Um pacote antigo só conta enquanto é ele que está instalado
         if (app.package == package || state.value(u"ref"_s) == package)
             return state;
@@ -262,15 +264,15 @@ qint64 Store::appIdForAppImage(const QString &id) const
 QList<CatalogDb::Extra> Store::nativeExtras() const
 {
     QList<CatalogDb::Extra> list;
-    const QList<NativeCatalog::App> &apps = nativeCatalog().apps();
+    const QList<NativeCatalog::App> &apps = m_nativeCatalog.apps();
     for (qsizetype i = 0; i < apps.size(); ++i) {
         const NativeCatalog::App &app = apps.at(i);
-        const QVariantMap state = nativeCatalog().state(app, m_db, m_nativeRepoPackages);
+        const QVariantMap state = m_nativeCatalog.state(app, m_db, m_nativeRepoPackages);
         const bool installed = state.value(u"installed"_s).toBool();
         if (!installed && !state.value(u"available"_s).toBool())
             continue;
         CatalogDb::Extra e;
-        e.id = CatalogDb::kNativeBase + i;
+        e.id = m_nativeIds.value(app.package, CatalogDb::kNativeBase + i);
         e.key = CatalogDb::normalizeId(app.desktopId);
         e.matchKeys = {e.key};
         e.name = app.name;
@@ -278,7 +280,7 @@ QList<CatalogDb::Extra> Store::nativeExtras() const
         e.icon = state.value(u"icon"_s).toString();
         e.format = u"deb"_s;
         e.ref = state.value(u"ref"_s).toString();
-        e.origin = nativeCatalog().originLabel(nativeCatalog().origin());
+        e.origin = m_nativeCatalog.originLabel(m_nativeCatalog.origin());
         e.homepage = app.repository;
         e.desktopId = state.value(u"desktopId"_s).toString();
         e.version = state.value(u"availableVersion"_s).toString();
@@ -344,17 +346,36 @@ void Store::loadNative()
         return;
     }
     m_loadingNative = true;
-    PkTransaction::start(u"Resolve"_s, {QVariant::fromValue(Pk::FilterArch), nativeCatalog().packageNames()}, false, this,
-                         [this](const PkTransaction::Result &r) {
+    // A descompactação das listas locais não deve bloquear a interface.
+    auto *watcher = new QFutureWatcher<NativeCatalog::AptIndex>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        resolveNative(watcher->result());
+    });
+    watcher->setFuture(QtConcurrent::run([] {
+        return bundledCatalog().readAptLists(u"/var/lib/apt/lists"_s);
+    }));
+}
+
+void Store::resolveNative(const NativeCatalog::AptIndex &index)
+{
+    const NativeCatalog catalog = bundledCatalog().withIndex(index);
+    PkTransaction::start(u"Resolve"_s, {QVariant::fromValue(Pk::FilterArch), catalog.packageNames()}, false, this,
+                         [this, catalog, index](const PkTransaction::Result &r) {
         m_loadingNative = false;
-        const NativeCatalog::AptIndex index = nativeCatalog().readAptLists(u"/var/lib/apt/lists"_s);
+        m_nativeCatalog = catalog;
+        // Uma nova ordenação do APT não pode trocar a ficha que já está aberta.
+        for (const auto &app : catalog.apps()) {
+            if (!m_nativeIds.contains(app.package))
+                m_nativeIds.insert(app.package, CatalogDb::kNativeBase + m_nativeIds.size());
+        }
         NativeCatalog::RepoPackages found;
         for (const PkPackage &p : r.packages) {
             if (p.info == Pk::Installed)
                 continue;
             // Origem informada pelo PackageKit ou, se ela vier em outro formato, a versão publicada
             // nas listas do repositório
-            if (nativeCatalog().isOfficialOrigin(p.origin()) || index.lists(p.name(), p.version()))
+            if (m_nativeCatalog.isOfficialOrigin(p.origin()) || index.lists(p.name(), p.version()))
                 found.insert(p.name(), {p.id, p.version()});
         }
         m_nativeRepoPackages = found;
@@ -898,10 +919,10 @@ void Store::checkUpdates()
             if (p.info == Pk::Blocked)
                 continue;
             QVariantMap app = m_db.appForRef(u"deb"_s, p.name());
-            for (const NativeCatalog::App &native : nativeCatalog().apps()) {
+            for (const NativeCatalog::App &native : m_nativeCatalog.apps()) {
                 if (native.package == p.name() || native.formerPackages.contains(p.name())) {
                     app[u"name"_s] = native.name;
-                    app[u"icon"_s] = nativeCatalog().state(native, m_db, {}).value(u"icon"_s);
+                    app[u"icon"_s] = m_nativeCatalog.state(native, m_db, {}).value(u"icon"_s);
                 }
             }
             if (app.isEmpty()) {
@@ -922,7 +943,7 @@ void Store::checkUpdates()
             system[u"security"_s] = security;
             // A PStore cuida dos aplicativos; o sistema é do PConfig. Sem ele instalado, a PStore
             // continua atualizando tudo, para ninguém ficar sem correções de segurança
-            system[u"external"_s] = nativeCatalog().isInstalled(u"pconfig"_s, m_db);
+            system[u"external"_s] = m_nativeCatalog.isInstalled(u"pconfig"_s, m_db);
             m_debUpdates.append(system);
         }
         updatesFinished();

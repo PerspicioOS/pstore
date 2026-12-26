@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(PStore VERSION 0.1.5 LANGUAGES CXX)
+project(PStore VERSION 0.1.6 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -8,7 +8,7 @@ set(CMAKE_AUTOMOC ON)
 option(PSTORE_BUILD_TESTS "Compilar os testes automáticos" ON)
 option(PSTORE_BUILD_BACKEND "Compilar o pstore-backend (AppStream e libflatpak)" ON)
 
-find_package(Qt6 6.7 REQUIRED COMPONENTS Core Gui Network Qml Quick QuickControls2 Sql DBus)
+find_package(Qt6 6.7 REQUIRED COMPONENTS Core Concurrent Gui Network Qml Quick QuickControls2 Sql DBus)
 find_package(PkgConfig REQUIRED)
 include(GNUInstallDirs)
 qt_standard_project_setup(REQUIRES 6.7)
@@ -77,7 +77,7 @@ qt_add_resources(pstore icons PREFIX "/pstore/icons" BASE "${CMAKE_CURRENT_SOURC
     FILES assets/icons/pstore.svg ${NATIVE_ICONS})
 qt_add_resources(pstore data PREFIX "/pstore" BASE "${CMAKE_CURRENT_SOURCE_DIR}/data" FILES data/native.json)
 target_include_directories(pstore PRIVATE src src/app)
-target_link_libraries(pstore PRIVATE pstorecore Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick
+target_link_libraries(pstore PRIVATE pstorecore Qt6::Concurrent Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick
     Qt6::QuickControls2 Qt6::Sql Qt6::DBus)
 
 # A aparência vem do módulo QML Perspicio.UI (pacote qml6-module-perspicio-ui), instalado no

@@ -1,3 +1,9 @@
+pstore (0.1.6) unstable; urgency=medium
+
+  * Descobre aplicativos nativos pelo índice oficial do APT.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Sat, 26 Dec 2026 10:04:33 -0300
+
 pstore (0.1.5) unstable; urgency=medium
 
   * Adiciona o PEmoji ao catálogo de aplicativos nativos.

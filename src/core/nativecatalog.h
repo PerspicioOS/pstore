@@ -9,7 +9,7 @@
 #include <QStringList>
 #include <QVariantMap>
 
-// Aplicativos nativos do Perspicio OS: os dados fixos (data/native.json) combinados com o estado
+// Aplicativos nativos do Perspicio OS: a base embutida e o índice APT combinados com o estado
 // real do computador. É o único lugar que conhece esses aplicativos; a interface só mostra.
 //
 // Repositório APT do Perspicio OS: o que ele oferece é consultado no PackageKit (que respeita as
@@ -36,11 +36,13 @@ public:
     struct AptIndex
     {
         bool found = false;                                // há lista baixada do repositório
+        QList<App> apps;
         QHash<QString, QStringList> versions;              // pacote -> versões publicadas
         bool lists(const QString &package, const QString &version) const
         { return versions.value(package).contains(version); }
     };
     AptIndex readAptLists(const QString &dir) const;
+    NativeCatalog withIndex(const AptIndex &index) const;
 
     explicit NativeCatalog(const QByteArray &json);
 

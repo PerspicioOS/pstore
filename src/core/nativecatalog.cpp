@@ -3,6 +3,9 @@
 #include "nativecatalog.h"
 
 #include <QDir>
+#include <QProcess>
+#include <QRegularExpression>
+#include <QSet>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -74,6 +77,79 @@ static QHash<QByteArray, QByteArray> releaseFields(const QByteArray &data)
     return fields;
 }
 
+// O apt-helper entende os formatos de compressão configurados pelo APT.
+static QByteArray packagesData(const QString &path)
+{
+    constexpr int limit = 8 * 1024 * 1024;
+    if (path.endsWith("_Packages"_L1)) {
+        QFile file(path);
+        if (file.open(QIODevice::ReadOnly) && file.size() <= limit)
+            return file.readAll();
+        return {};
+    }
+    QProcess reader;
+    reader.start(u"/usr/lib/apt/apt-helper"_s, {u"cat-file"_s, path});
+    if (!reader.waitForStarted(2000))
+        return {};
+    while (reader.state() != QProcess::NotRunning) {
+        if (!reader.waitForReadyRead(3000) && reader.state() != QProcess::NotRunning)
+            return {};
+        if (reader.bytesAvailable() > limit)
+            return {};
+    }
+    return reader.exitStatus() == QProcess::NormalExit && reader.exitCode() == 0
+        ? reader.readAllStandardOutput() : QByteArray();
+}
+
+static void parsePackages(const QByteArray &data, NativeCatalog::AptIndex &index)
+{
+    static const QRegularExpression validPackage(u"^[a-z0-9][a-z0-9+.-]{1,127}$"_s);
+    QString package, version, name, description;
+    auto finish = [&] {
+        if (!validPackage.match(package).hasMatch() || version.isEmpty())
+            return;
+        index.versions[package].append(version);
+        if (name.isEmpty() || name.size() > 80 || description.isEmpty() || description.size() > 512
+            || name.contains(u'<') || description.contains(u'<'))
+            return;
+        index.apps.append({package, name, u"org.perspicioos."_s + package, package,
+                           package + u".desktop"_s, description,
+                           u"https://github.com/PerspicioOS/"_s + package, {}});
+    };
+    for (const QByteArray &line : data.split('\n')) {
+        auto value = [&] { return QString::fromUtf8(line.mid(line.indexOf(':') + 1).trimmed()); };
+        if (line.isEmpty()) {
+            finish();
+            package.clear();
+            version.clear();
+            name.clear();
+            description.clear();
+        } else if (line.startsWith("Package:"))
+            package = value();
+        else if (line.startsWith("Version:"))
+            version = value();
+        else if (line.startsWith("X-PStore-Name:"))
+            name = value();
+        else if (line.startsWith("Description:"))
+            description = value();
+    }
+    finish();
+}
+
+NativeCatalog NativeCatalog::withIndex(const AptIndex &index) const
+{
+    NativeCatalog result = *this;
+    const QStringList names = packageNames();
+    QSet<QString> known(names.begin(), names.end());
+    for (const App &app : index.apps) {
+        if (!known.contains(app.package)) {
+            result.m_apps.append(app);
+            known.insert(app.package);
+        }
+    }
+    return result;
+}
+
 NativeCatalog::AptIndex NativeCatalog::readAptLists(const QString &dir) const
 {
     AptIndex index;
@@ -98,21 +174,9 @@ NativeCatalog::AptIndex NativeCatalog::readAptLists(const QString &dir) const
         index.found = true;
         // Packages do mesmo repositório (qualquer componente e arquitetura)
         for (const QString &other : names) {
-            if (!other.startsWith(prefix) || !other.endsWith("_Packages"_L1))
-                continue;
-            QFile p(lists.filePath(other));
-            if (!p.open(QIODevice::ReadOnly))
-                continue;
-            QString package;
-            while (!p.atEnd()) {
-                const QByteArray line = p.readLine().trimmed();
-                if (line.isEmpty())
-                    package.clear();
-                else if (line.startsWith("Package:"))
-                    package = QString::fromUtf8(line.mid(8).trimmed());
-                else if (line.startsWith("Version:") && !package.isEmpty())
-                    index.versions[package].append(QString::fromUtf8(line.mid(8).trimmed()));
-            }
+            static const QRegularExpression packages(u"_Packages(?:[.](?:lz4|gz|xz|bz2|zst))?$"_s);
+            if (other.startsWith(prefix) && packages.match(other).hasMatch())
+                parsePackages(packagesData(lists.filePath(other)), index);
         }
     }
     return index;
@@ -174,7 +238,7 @@ QString NativeCatalog::installedLicense(const QString &package, const QString &d
         } else if (line.startsWith("Files:")) {
             stanzaFiles = QString::fromUtf8(line.mid(6).trimmed());
         } else if (line.startsWith("License:") && !raw.startsWith(' ')) {
-            const QString license = QString::fromUtf8(line.mid(8).trimmed()).left(120);
+            const QString license = QString::fromUtf8(line.mid(line.indexOf(':') + 1).trimmed()).left(120);
             if (license.isEmpty())
                 continue;
             if (stanzaFiles == "*"_L1)

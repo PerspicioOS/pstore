@@ -10,7 +10,7 @@ A Perspicio UI (`qml6-module-perspicio-ui`) precisa estar instalada. Depois, na 
 
 ```sh
 ./build-deb.sh
-sudo apt install ../pstore_0.1.5_amd64.deb
+sudo apt install ../pstore_0.1.6_amd64.deb
 ```
 
 Na primeira vez, clique em **Atualizar catálogos**. O pacote `appstream` faz o APT baixar a lista de aplicativos; os ícones vêm do `apt-config-icons`.
@@ -34,9 +34,9 @@ O Flathub só é adicionado se você pedir, em **⋯ › Fontes de aplicativos**
 | `src/core` | Catálogo, PackageKit (D-Bus), AppImages e listagem de pastas do seletor de arquivos, sem interface |
 | `src/app` | Ponte com o QML: operações, listas, configurações |
 | `qml` | Interface, com a Perspicio UI |
-| `data/native.json` | Catálogo dos apps nativos, lido por `src/core/nativecatalog`. Não guarda versões. Ícone: `assets/icons/native/<pacote>.svg` |
+| `data/native.json` | Base local dos apps nativos, complementada pelo índice APT em `src/core/nativecatalog`. Não guarda versões. Ícone: `assets/icons/native/<pacote>.svg` |
 
-**Repositório do Perspicio OS:** os apps nativos são instalados e atualizados a partir dele quando está entre as fontes do APT. A PStore só consulta, pelo PackageKit; nunca adiciona nem altera fontes.
+**Repositório do Perspicio OS:** os apps nativos são instalados e atualizados a partir dele quando está entre as fontes do APT. A PStore lê X-PStore-Name e a descrição nas listas locais do APT com Origin Perspicio OS em segundo plano. O PackageKit determina versões e disponibilidade. A loja preserva os dados e a ordem da base local, ignora duplicatas e nomes antigos e nunca altera fontes.
 
 **PStore e PConfig:** a PStore cuida dos aplicativos; as atualizações do sistema são abertas no PConfig quando ele está instalado.
 

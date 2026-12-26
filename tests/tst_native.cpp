@@ -118,6 +118,37 @@ private slots:
         QVERIFY(index.lists(u"pulse"_s, u"0.1.0"_s));
         QVERIFY(!index.lists(u"pulse"_s, u"9.9"_s));                  // versão do Debian não conta
     }
+    void dynamicCatalog()
+    {
+        QTemporaryDir dir;
+        QFile release(dir.filePath(u"repo_InRelease"_s));
+        QVERIFY(release.open(QIODevice::WriteOnly));
+        release.write("Origin: Perspicio OS\n");
+        release.close();
+        const QByteArray entry = "Version: 1\nDescription: Aplicativo de teste\n"
+                                 " X-PStore-Name: ignorado\nX-PStore-Name: PNovo\n\n";
+        QByteArray data;
+        for (const QByteArray &pkg : QByteArray("fine iris ../bad pnovo pnovo").split(' '))
+            data += "Package: " + pkg + "\n" + entry;
+        data += "Package: base\nVersion: 1\nDescription: Base\n X-PStore-Name: falso\n";
+        QFile packages(dir.filePath(u"repo_main_binary-amd64_Packages"_s));
+        QVERIFY(packages.open(QIODevice::WriteOnly));
+        packages.write(data);
+        packages.close();
+        auto read = [&] { return m_native->withIndex(m_native->readAptLists(dir.path())); };
+        const auto catalog = read();
+        QCOMPARE(catalog.apps().size(), m_native->apps().size() + 1);
+        QCOMPARE(catalog.apps().first().name, u"Fine"_s);
+        QCOMPARE(catalog.apps().last().desktopId, u"pnovo.desktop"_s);
+        QCOMPARE(catalog.apps().last().name, u"PNovo"_s);
+        QCOMPARE(catalog.apps().last().description, u"Aplicativo de teste"_s);
+        if (QFile::exists(u"/usr/lib/apt/apt-helper"_s)) {
+            QCOMPARE(QProcess::execute(u"gzip"_s, {packages.fileName()}), 0);
+            QCOMPARE(read().packageNames(), catalog.packageNames());
+        }
+        QVERIFY(release.remove());
+        QCOMPARE(read().packageNames(), m_native->packageNames());
+    }
     void packageKitOrigin()
     {
         auto origin = [](const char *data) { PkPackage p; p.id = QString::fromLatin1("pcalc;0.1.0;amd64;") + QLatin1String(data); return p.origin(); };

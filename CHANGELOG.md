@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6 — 2026-12-26
+
+- Descobre novos aplicativos nativos pelas listas locais do APT em segundo plano e preserva o catálogo original.
+
 ## 0.1.5 — 2026-12-26
 
 - Adiciona o PEmoji ao catálogo de aplicativos nativos com ícone e descrição em português.

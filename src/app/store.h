@@ -125,7 +125,10 @@ signals:
     void notify(const QString &message);
 
 private:
-    static const NativeCatalog &nativeCatalog();
+    static const NativeCatalog &bundledCatalog();
+    NativeCatalog m_nativeCatalog = bundledCatalog();
+    QHash<QString, qint64> m_nativeIds;
+    void resolveNative(const NativeCatalog::AptIndex &index);
     struct Operation
     {
         QString title;                       // "Instalando VLC"
@@ -157,7 +160,7 @@ private:
     QList<CatalogDb::Extra> nativeExtras() const;
     QList<CatalogDb::Extra> appImageExtras() const;
     static bool aptSourceMentions(const QString &text);
-    QString originLabel(const QString &origin) const { return nativeCatalog().originLabel(origin); }
+    QString originLabel(const QString &origin) const { return m_nativeCatalog.originLabel(origin); }
 
     QString m_cacheDir;
     CatalogDb m_db;
