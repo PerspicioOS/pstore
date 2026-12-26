@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 — 2026-12-26
+
+- Adiciona o PEmoji ao catálogo de aplicativos nativos com ícone e descrição em português.
+
 ## 0.1.4 — 2026-12-24
 
 - Seletor de arquivos próprio, no visual Liquid Glass da Perspicio UI (temas claro e escuro), com acesso direto à pasta pessoal, a Downloads, ao sistema de arquivos e aos dispositivos externos montados. É o mesmo para importar e para substituir AppImages, e mostra só AppImages ou todos os arquivos. Substitui o diálogo genérico do Qt, que tinha textos em inglês.

@@ -21,6 +21,8 @@
       "description": "Visualizador de PDF", "repository": "https://github.com/PerspicioOS/ppdf" },
     { "package": "pshot", "name": "PShot", "id": "org.perspicioos.pshot", "executable": "pshot", "desktopId": "pshot.desktop",
       "description": "Captura e edição rápida de tela", "repository": "https://github.com/PerspicioOS/pshot" },
+    { "package": "pemoji", "name": "PEmoji", "id": "org.perspicioos.pemoji", "executable": "pemoji", "desktopId": "pemoji.desktop",
+      "description": "Seletor de emojis com busca em português e inglês", "repository": "https://github.com/PerspicioOS/pemoji" },
     { "package": "pcalc", "name": "PCalc", "id": "org.perspicioos.pcalc", "executable": "pcalc", "desktopId": "pcalc.desktop",
       "description": "Calculadora compacta", "repository": "https://github.com/PerspicioOS/pcalc" },
     { "package": "pzip", "name": "PZip", "id": "org.perspicioos.pzip", "executable": "pzip", "desktopId": "pzip.desktop",

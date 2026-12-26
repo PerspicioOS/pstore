@@ -55,7 +55,7 @@ private slots:
         m_db = std::make_unique<CatalogDb>(m_dir.filePath(u"c.db"_s));
         QVERIFY(m_db->open());
     }
-    void twelveApps()
+    void nativeApps()
     {
         QStringList names;
         for (const auto &a : m_native->apps()) {
@@ -64,7 +64,7 @@ private slots:
             QCOMPARE(a.repository, "https://github.com/PerspicioOS/"_L1 + a.package);
         }
         QCOMPARE(names, (QStringList{u"Fine"_s, u"Vox"_s, u"PImage"_s, u"PText"_s, u"PMedia"_s, u"PPDF"_s, u"PShot"_s,
-                                     u"PCalc"_s, u"PZip"_s, u"Pulse"_s, u"PConfig"_s, u"PStore"_s}));
+                                     u"PEmoji"_s, u"PCalc"_s, u"PZip"_s, u"Pulse"_s, u"PConfig"_s, u"PStore"_s}));
     }
     void versionsComeFromThePackageManager()
     {
