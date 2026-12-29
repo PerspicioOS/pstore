@@ -284,6 +284,7 @@ QList<CatalogDb::Extra> Store::nativeExtras() const
         e.homepage = app.repository;
         e.desktopId = state.value(u"desktopId"_s).toString();
         e.version = state.value(u"availableVersion"_s).toString();
+        e.fillOrigin = m_nativeCatalog.origin();         // já veio do catálogo AppStream do repositório
         if (installed) {
             e.fillExisting = true;
             // Mantenedor do pacote instalado, sem o endereço de e-mail

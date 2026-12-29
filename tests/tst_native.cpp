@@ -174,6 +174,49 @@ private slots:
         QVERIFY(NativeCatalog::installedLicense(u"inexistente"_s, doc.path()).isEmpty());
         QVERIFY(NativeCatalog::installedLicense(u"../pcalc"_s, doc.path()).isEmpty());
     }
+    // Catálogo AppStream do repositório: ícone, descrição e capturas antes de instalar, numa ficha só
+    void appStreamBeforeInstalling()
+    {
+        QProcess p;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(u"PSTORE_SWCATALOG"_s, QStringLiteral(TEST_DATA "/swcatalog-nativo"));
+        env.insert(u"XDG_DATA_HOME"_s, m_dir.path());
+        env.insert(u"FLATPAK_SYSTEM_DIR"_s, m_dir.path() + u"/flatpak"_s);
+        p.setProcessEnvironment(env);
+        p.start(BackendProcess::executable(), {u"index"_s, m_dir.filePath(u"n.db"_s), u"pt_BR"_s});
+        QVERIFY(p.waitForFinished());
+        CatalogDb db(m_dir.filePath(u"n.db"_s));
+        QVERIFY(db.open());
+
+        const NativeCatalog::App app{u"pnovo"_s, u"PNovo"_s, u"org.perspicioos.pnovo"_s, u"pnovo"_s, u"pnovo.desktop"_s,
+                                     u"Aplicativo de teste"_s, u"https://github.com/PerspicioOS/pnovo"_s, {}};
+        const QString icon = m_native->state(app, db, {}).value(u"icon"_s).toString();
+        QVERIFY2(icon.endsWith("/64x64/pnovo_pnovo.png"_L1), qPrintable(icon));
+        QVERIFY(db.catalogIcon(u"pnovo"_s, u"debian"_s).isEmpty());        // só da origem oficial
+
+        CatalogDb::Extra native;
+        native.id = CatalogDb::kNativeBase;
+        native.key = u"pnovo"_s;
+        native.matchKeys = {native.key};
+        native.name = app.name;
+        native.format = u"deb"_s;
+        native.ref = app.package;
+        native.homepage = app.repository;
+        native.fillOrigin = m_native->origin();
+        QVERIFY(db.setExtras({native}, {}));
+        QCOMPARE(db.count({}), 1);
+        const QVariantList offers = db.details(db.appForRef(u"deb"_s, u"pnovo"_s).value(u"id"_s).toLongLong()).value(u"offers"_s).toList();
+        QCOMPARE(offers.size(), 1);
+        const QVariantMap offer = offers.first().toMap();
+        QCOMPARE(offer.value(u"screenshots"_s).toStringList(), QStringList{u"https://exemplo.invalid/media/screenshots/pnovo/1-inicio.png"_s});
+        QVERIFY(offer.value(u"description"_s).toString().contains(u"Em português."_s));
+        QCOMPARE(offer.value(u"homepage"_s).toString(), app.repository);
+
+        // Um pacote de outra origem com o mesmo nome não é o nativo: a oferta oficial fica à parte
+        native.fillOrigin = u"outra_origem"_s;
+        QVERIFY(db.setExtras({native}, {}));
+        QCOMPARE(db.count({}), 2);
+    }
     void nothingIsAvailableWithoutTheRepository()
     {
         install({});

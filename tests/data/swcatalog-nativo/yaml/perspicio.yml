@@ -1,0 +1,15 @@
+---
+{"File": "DEP-11", "Version": "1.0", "Origin": "perspicio_os-trixie-main", "MediaBaseUrl": "https://exemplo.invalid/media"}
+---
+{
+ "Type": "desktop-application",
+ "ID": "org.perspicioos.pnovo",
+ "Package": "pnovo",
+ "Name": {"C": "PNovo"},
+ "Summary": {"C": "Test application", "pt-BR": "Aplicativo de teste"},
+ "Description": {"C": "<p>In English.</p>", "pt-BR": "<p>Em português.</p>"},
+ "Launchable": {"desktop-id": ["pnovo.desktop"]},
+ "Icon": {"stock": "pnovo", "cached": [{"name": "pnovo_pnovo.png", "width": 64, "height": 64}]},
+ "Categories": ["Utility"],
+ "Screenshots": [{"default": true, "source-image": {"url": "screenshots/pnovo/1-inicio.png", "width": 1000, "height": 660}, "thumbnails": []}]
+}

@@ -204,10 +204,12 @@ QVariantMap NativeCatalog::state(const App &app, const CatalogDb &db, const Repo
     }
     const bool installed = isInstalled(ref, db);
 
-    // Ícone oficial embutido; sem ele, o do próprio aplicativo instalado
+    // Ícone oficial embutido; sem ele, o do catálogo do repositório (aparece antes de instalar) e
+    // depois o do próprio aplicativo instalado
     const QString bundled = u":/pstore/icons/native/"_s + app.package + u".svg"_s;
-    const QString icon = QFile::exists(bundled) ? u"qrc"_s + bundled
-                       : u"theme:"_s + (installed ? ref : u"image-x-generic"_s);
+    QString icon = QFile::exists(bundled) ? u"qrc"_s + bundled : db.catalogIcon(app.package, m_origin);
+    if (icon.isEmpty())
+        icon = u"theme:"_s + (installed ? ref : u"application-x-executable"_s);
 
     const RepoPackage offered = repo.value(app.package);
     const QString installedVersion = installed ? db.installedVersion(u"deb"_s, ref) : QString();

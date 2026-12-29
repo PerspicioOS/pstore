@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7 — 2026-12-29
+
+- Aplicativos nativos mostram ícone, descrição e capturas de tela antes de instalar, a partir do catálogo AppStream do repositório do Perspicio OS. Sem esse catálogo, tudo continua como antes.
+- Inclui o ícone do PVault. Um nativo ainda sem ícone usa o ícone genérico de aplicativo, não mais o de imagem.
+
 ## 0.1.6 — 2026-12-26
 
 - Descobre novos aplicativos nativos pelas listas locais do APT em segundo plano e preserva o catálogo original.

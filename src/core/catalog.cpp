@@ -236,6 +236,18 @@ QVariantMap CatalogDb::details(qint64 id) const
             {u"formats"_s, r.formats}, {u"installed"_s, r.installed}, {u"offers"_s, offers}};
 }
 
+QString CatalogDb::catalogIcon(const QString &ref, const QString &origin) const
+{
+    if (!isOpen() || origin.isEmpty())
+        return {};
+    QSqlQuery q(m_db);
+    q.prepare(u"SELECT a.icon FROM offers o JOIN apps a ON a.id=o.app WHERE o.format='deb' AND o.ref=? AND o.local=0"
+              " AND instr(lower(o.origin), lower(?))>0 AND a.icon LIKE '/%' LIMIT 1"_s);
+    q.addBindValue(ref);
+    q.addBindValue(origin);
+    return q.exec() && q.next() ? q.value(0).toString() : QString();
+}
+
 QVariantMap CatalogDb::appForRef(const QString &format, const QString &ref) const
 {
     QSqlQuery q(m_db);
@@ -395,7 +407,7 @@ bool CatalogDb::setExtras(const QList<Extra> &natives, const QList<Extra> &appIm
                  " license=CASE WHEN license='' THEN ? ELSE license END,"
                  " summary=CASE WHEN summary='' THEN ? ELSE summary END WHERE format=? AND ref=?"_s);
     installed.prepare(u"INSERT OR REPLACE INTO installed(format,ref,scope,version,origin) VALUES(?,?,'',?,'')"_s);
-    existing.prepare(u"SELECT 1 FROM offers WHERE format=? AND ref=? LIMIT 1"_s);
+    existing.prepare(u"SELECT 1 FROM offers WHERE format=? AND ref=? AND instr(lower(origin), lower(?))>0 LIMIT 1"_s);
 
     auto add = [&](const Extra &e, int local) {
         auto bind = [](QSqlQuery &query, const QVariantList &values) {
@@ -403,8 +415,9 @@ bool CatalogDb::setExtras(const QList<Extra> &natives, const QList<Extra> &appIm
                 query.addBindValue(v);
             return query.exec();
         };
-        if (e.fillExisting) {
-            bind(existing, {e.format, e.ref});
+        if (e.fillExisting || !e.fillOrigin.isEmpty()) {
+            // Texto vazio aceita qualquer origem
+            bind(existing, {e.format, e.ref, e.fillExisting ? u""_s : e.fillOrigin});
             const bool found = existing.next();
             existing.finish();
             if (found) {

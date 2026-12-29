@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- PVault · ícone (MIT, Copyright (c) 2026 Perspicio OS) -->
+  <!-- Mesma linguagem da PStore, do Fine e do PImage: azul do Perspicio, sombra suave, borda clara
+       de vidro e brilho no canto. A porta de um cofre com um buraco de fechadura. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#5DB8FA"/>
+      <stop offset="0.5" stop-color="#3189DB"/>
+      <stop offset="1" stop-color="#1F64B4"/>
+    </linearGradient>
+    <linearGradient id="light" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDEEFF"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B9E4FF"/>
+      <stop offset="1" stop-color="#86CDFB"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="135%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0B2A4A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <!-- pés -->
+  <rect x="56" y="206" width="34" height="26" rx="9" fill="#1A5599"/>
+  <rect x="166" y="206" width="34" height="26" rx="9" fill="#1A5599"/>
+  <!-- corpo -->
+  <rect filter="url(#shadow)" x="26" y="24" width="204" height="196" rx="44" fill="url(#body)"/>
+  <rect x="27" y="25" width="202" height="194" rx="43" fill="none" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="2"/>
+  <!-- volante -->
+  <circle cx="128" cy="122" r="62" fill="none" stroke="url(#ring)" stroke-width="12"/>
+  <circle cx="128" cy="122" r="44" fill="url(#light)"/>
+  <!-- fechadura -->
+  <path fill="#1F64B4" d="M128 98 a15 15 0 0 1 8.500 27.400 l4.500 18.600 a5 5 0 0 1 -4.900 6 h-16.200 a5 5 0 0 1 -4.900 -6 l4.500 -18.600 A15 15 0 0 1 128 98 Z"/>
+  <!-- brilho -->
+  <ellipse cx="58" cy="52" rx="14" ry="7" fill="#FFFFFF" fill-opacity="0.55" transform="rotate(-38 58 52)"/>
+</svg>

@@ -150,6 +150,7 @@ private slots:
 
         // Mesmo tamanho, outro conteúdo, data restaurada: a assinatura muda (ctime) e a soma não bate
         const QDateTime modified = QFileInfo(path).lastModified();
+        QTest::qSleep(20);                                    // o relógio dos arquivos avança em passos de alguns ms
         {
             QFile f(path);
             QVERIFY(f.open(QIODevice::ReadWrite));

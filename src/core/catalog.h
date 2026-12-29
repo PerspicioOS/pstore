@@ -38,6 +38,7 @@ public:
         QStringList screenshots;
         bool installed = false;          // AppImages: registrado como instalado
         bool fillExisting = false;       // a oferta já existe (nativo instalado): só completa campos vazios
+        QString fillOrigin;              // idem, só se a oferta do catálogo vier desta origem (nativo não instalado)
     };
     static constexpr qint64 kNativeBase = 20'000'000;
     static constexpr qint64 kAppImageBase = 30'000'000;
@@ -61,6 +62,8 @@ public:
     QString installedVersion(const QString &format, const QString &ref, const QString &scope = {}) const;
 
     QString installedOrigin(const QString &format, const QString &ref) const;     // DEB: mantenedor
+    // Ícone (arquivo local) do pacote DEB no catálogo AppStream dessa origem; vazio se não houver
+    QString catalogIcon(const QString &ref, const QString &origin) const;
 
     // Grava o que está instalado (saída de "pstore-backend installed") e acrescenta os
     // aplicativos instalados que não estão em nenhum catálogo
