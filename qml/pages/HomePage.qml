@@ -77,7 +77,7 @@ Item {
             width: parent.width
             spacing: 6
             Repeater {
-                model: { Store.revision; Store.nativeRevision; return Store.nativeApps() }
+                model: Store.revision >= 0 && Store.nativeRevision >= 0 ? Store.nativeApps() : []
                 delegate: Item {
                     id: nativeApp
                     required property var modelData

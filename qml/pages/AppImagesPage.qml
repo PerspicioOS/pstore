@@ -71,7 +71,7 @@ Item {
             delegate: ListRow {
                 id: row
                 required property var modelData
-                readonly property var appId: { Store.revision; return Store.appIdForAppImage(row.modelData.id) }
+                readonly property var appId: Store.revision >= 0 ? Store.appIdForAppImage(row.modelData.id) : 0
                 width: scroll.width - 36
                 clickable: appId > 0
                 onClicked: page.appClicked(appId)

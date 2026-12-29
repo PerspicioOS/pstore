@@ -20,13 +20,13 @@ Item {
     property string expandedShot
     readonly property var offers: app.offers ?? []
     readonly property var offer: offers[offerIndex] ?? ({})
-    readonly property bool busy: { Store.current; Store.queued; return offer.ref !== undefined && Store.isBusyWith(offer.format, offer.ref) }
+    readonly property bool busy: Store.queued >= 0 && offer.ref !== undefined && Store.isBusyWith(offer.format, offer.ref)
     readonly property bool several: offers.filter(o => o.format === offer.format).length > 1
     readonly property bool isAppImage: offer.format === "appimage"
     // AppImage: estado do arquivo agora (tamanho, se existe, se já foi confirmado)
-    readonly property var appImage: { AppImages.items; return isAppImage ? AppImages.item(offer.ref) : ({}) }
+    readonly property var appImage: AppImages.items.length >= 0 && isAppImage ? AppImages.item(offer.ref) : ({})
     // Aplicativo nativo do Perspicio OS: versão do repositório e atualização
-    readonly property var nativeState: { Store.nativeRevision; Store.revision; return offer.format === "deb" ? Store.nativeStateFor(offer.ref) : ({}) }
+    readonly property var nativeState: Store.nativeRevision >= 0 && Store.revision >= 0 && offer.format === "deb" ? Store.nativeStateFor(offer.ref) : ({})
     readonly property bool nativeUpdate: (nativeState.updateId ?? "") !== "" || nativeState.replaces === true
 
     function load(keep) {

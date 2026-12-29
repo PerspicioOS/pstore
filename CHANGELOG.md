@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.8 — 2026-12-29
+
+- A aba Início mostra todos os aplicativos nativos do repositório. Antes ficava só com os que já vinham na PStore, porque o compilador de QML descartava as leituras que avisam a página das mudanças.
+- O mesmo defeito foi corrigido em Apps nativos, Atualizações, AppImages e na ficha do aplicativo. Um teste novo recusa esse padrão no código.
+
 ## 0.1.7 — 2026-12-29
 
 - Aplicativos nativos mostram ícone, descrição e capturas de tela antes de instalar, a partir do catálogo AppStream do repositório do Perspicio OS. Sem esse catálogo, tudo continua como antes.

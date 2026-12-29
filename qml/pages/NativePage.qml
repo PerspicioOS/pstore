@@ -35,15 +35,15 @@ PageScroll {
         onClicked: Store.refresh(true)
     }
     Repeater {
-        model: { Store.revision; Store.nativeRevision; return Store.nativeApps() }
+        model: Store.revision >= 0 && Store.nativeRevision >= 0 ? Store.nativeApps() : []
         delegate: ListRow {
             id: row
             required property var modelData
             readonly property var app: row.modelData
-            readonly property bool busy: { Store.current; Store.queued; return Store.isBusyWith("deb", app.ref) || Store.isBusyWith("deb", app.package) }
+            readonly property bool busy: Store.queued >= 0 && (Store.isBusyWith("deb", app.ref) || Store.isBusyWith("deb", app.package))
             readonly property bool canUpdate: app.updateId !== "" || app.replaces
             // Ficha técnica: a mesma dos aplicativos DEB e Flatpak
-            readonly property var appId: { Store.revision; return Store.appIdForNative(app.package) }
+            readonly property var appId: Store.revision >= 0 ? Store.appIdForNative(app.package) : 0
             width: page.width - 36
             clickable: appId > 0
             onClicked: page.appClicked(appId)

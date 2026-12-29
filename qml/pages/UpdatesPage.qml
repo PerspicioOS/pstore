@@ -61,7 +61,7 @@ Item {
             delegate: ListRow {
                 id: row
                 required property var modelData
-                readonly property bool busy: { Store.current; Store.queued; return Store.isBusyWith(modelData.format, modelData.format === "deb" ? modelData.ids[0].split(";")[0] : modelData.ids[0]) }
+                readonly property bool busy: Store.queued >= 0 && Store.isBusyWith(modelData.format, modelData.format === "deb" ? modelData.ids[0].split(";")[0] : modelData.ids[0])
                 width: scroll.width - 36
                 icon: row.modelData.icon
                 title: row.modelData.name
