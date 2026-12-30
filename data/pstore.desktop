@@ -9,6 +9,7 @@ Exec=pstore
 TryExec=pstore
 Icon=pstore
 Terminal=false
+X-Perspicio-ShowApp=true
 StartupNotify=true
 StartupWMClass=pstore
 Categories=System;PackageManager;Qt;

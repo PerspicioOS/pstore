@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 — 2026-12-30
+
+- `pstore --app <identificador>` abre a página de um aplicativo do catálogo, também com a PStore já aberta. O `.desktop` declara `X-Perspicio-ShowApp=true`, para outros aplicativos saberem que podem pedir.
+
 ## 0.1.8 — 2026-12-29
 
 - A aba Início mostra todos os aplicativos nativos do repositório. Antes ficava só com os que já vinham na PStore, porque o compilador de QML descartava as leituras que avisam a página das mudanças.

@@ -32,7 +32,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char *argv[])
 {
-    QString importPath, runId;
+    QString importPath, runId, appKey;
     {
         // Linha de comando sem interface: --help e --version funcionam sem tela
         QCoreApplication core(argc, argv);
@@ -43,7 +43,8 @@ int main(int argc, char *argv[])
         const QCommandLineOption help = parser.addHelpOption();
         const QCommandLineOption version = parser.addVersionOption();
         const QCommandLineOption run(u"run-appimage"_s, u"Abre um AppImage já importado (usado pelo menu de aplicativos)."_s, u"id"_s);
-        parser.addOption(run);
+        const QCommandLineOption show(u"app"_s, u"Abre a página de um aplicativo do catálogo."_s, u"identificador"_s);
+        parser.addOptions({run, show});
         parser.addPositionalArgument(u"arquivo"_s, u"Arquivo AppImage local para importar."_s, u"[arquivo]"_s);
         if (!parser.parse(core.arguments())) {
             QTextStream(stderr) << parser.errorText() << "\nUse pstore --help para ver as opções.\n";
@@ -58,6 +59,7 @@ int main(int argc, char *argv[])
             return 1;
         }
         runId = parser.value(run);
+        appKey = CatalogDb::normalizeId(parser.value(show).trimmed().left(256));
         if (!parser.positionalArguments().isEmpty()) {
             importPath = QFileInfo(parser.positionalArguments().first()).absoluteFilePath();
             if (!QFileInfo(importPath).isFile()) {
@@ -72,7 +74,7 @@ int main(int argc, char *argv[])
             if (library.verify(runId) == AppImageLibrary::Check::Trusted && AppImageLibrary::launch(library.entry(runId).path))
                 return 0;
         }
-        if (SingleInstance::sendToRunning(importPath, runId))
+        if (SingleInstance::sendToRunning(importPath, runId, appKey))
             return 0;
     }
 
@@ -102,12 +104,14 @@ int main(int argc, char *argv[])
 
     SingleInstance instance;
     instance.listen();
-    QObject::connect(&instance, &SingleInstance::requested, &app, [&](const QString &path, const QString &id) {
+    QObject::connect(&instance, &SingleInstance::requested, &app, [&](const QString &path, const QString &id, const QString &key) {
         pstore.raiseMainWindow();
         if (!path.isEmpty())
             emit pstore.importRequested(path);
         if (!id.isEmpty())
             emit pstore.runAppImageRequested(id);
+        if (!key.isEmpty())
+            emit pstore.showAppRequested(key);
     });
 
     ImageNetworkFactory network(App::imageCacheDir());
@@ -133,6 +137,8 @@ int main(int argc, char *argv[])
             emit pstore.importRequested(importPath);
         if (!runId.isEmpty())
             emit pstore.runAppImageRequested(runId);
+        if (!appKey.isEmpty())
+            emit pstore.showAppRequested(appKey);
     }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
 
     return app.exec();

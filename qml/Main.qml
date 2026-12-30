@@ -30,13 +30,27 @@ GlassWindow {
     Binding { target: Theme; property: "scheme"; value: Settings.theme }
     Binding { target: Theme; property: "reduceTransparency"; value: !Settings.blur }
 
+    // Pedido de fora (pstore --app): resolvido de novo se o catálogo for refeito logo depois, porque os números mudam
+    property string requestedApp
+    function showRequested() {
+        const id = Store.appIdForKey(requestedApp)
+        if (id > 0) {
+            detailsId = id
+        } else if (!Store.indexing) {
+            detailsId = 0
+            toast.show(qsTr("Este aplicativo não está no catálogo da PStore."))
+            requestedApp = ""
+        }
+    }
     function go(p) {
+        requestedApp = ""
         detailsId = 0
         if (p !== "search") searchField.clear()
         page = p
     }
-    function showApp(id) { detailsId = id }
+    function showApp(id) { requestedApp = ""; detailsId = id }
     function back() {
+        requestedApp = ""
         if (detailsId > 0) detailsId = 0
         else if (page === "search") go("home")
     }
@@ -47,6 +61,7 @@ GlassWindow {
         function onConfirmationRequested(request) { if (!App.settingsActive()) plan.openWith(request) }
         function onFailed(title, message, details) { if (!App.settingsActive()) error.show(title, message, details) }
         function onNotify(message) { toast.show(message) }
+        function onCatalogChanged() { if (win.requestedApp !== "") win.showRequested() }
     }
     Connections {
         target: AppImages
@@ -69,6 +84,12 @@ GlassWindow {
         target: App
         function onNotify(message) { toast.show(message) }
         function onImportRequested(path) { win.go("appimages"); AppImages.inspectPath(path) }
+        function onShowAppRequested(key) {
+            if (win.modalOpen) return     // uma pergunta aberta não some por um pedido de fora
+            win.go("home")
+            win.requestedApp = key
+            win.showRequested()
+        }
         function onRunAppImageRequested(id) { win.go("appimages"); AppImages.run(id) }
     }
 

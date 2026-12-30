@@ -43,6 +43,7 @@ signals:
     void notify(const QString &message);
     void importRequested(const QString &path);
     void runAppImageRequested(const QString &id);
+    void showAppRequested(const QString &key);       // a página deste aplicativo do catálogo
 
 private:
     QQmlEngine *m_engine = nullptr;

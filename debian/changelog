@@ -1,3 +1,10 @@
+pstore (0.1.9) unstable; urgency=medium
+
+  * pstore --app=<identificador> abre a pagina de um aplicativo do catalogo.
+  * Declara X-Perspicio-ShowApp no .desktop, usado pelo Scout.
+
+ -- Perspicio OS <contato@perspicio.invalid>  Wed, 30 Dec 2026 07:30:00 -0300
+
 pstore (0.1.8) unstable; urgency=medium
 
   * A aba Início mostra todos os aplicativos nativos do repositório.

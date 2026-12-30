@@ -34,7 +34,7 @@ QString SingleInstance::socketPath()
     return dir + QStringLiteral("/pstore-%1.socket").arg(::getuid());
 }
 
-bool SingleInstance::sendToRunning(const QString &importPath, const QString &runId)
+bool SingleInstance::sendToRunning(const QString &importPath, const QString &runId, const QString &appKey)
 {
     QLocalSocket socket;
     socket.connectToServer(socketPath());
@@ -43,6 +43,7 @@ bool SingleInstance::sendToRunning(const QString &importPath, const QString &run
     QJsonObject msg;
     msg.insert(QStringLiteral("import"), importPath);
     msg.insert(QStringLiteral("run"), runId);
+    msg.insert(QStringLiteral("app"), appKey);
     socket.write(QJsonDocument(msg).toJson(QJsonDocument::Compact) + '\n');
     if (!socket.waitForBytesWritten(2000))
         return false;
@@ -91,9 +92,10 @@ void SingleInstance::onConnection()
             if (!QDir::isAbsolutePath(path))
                 path.clear();
             const QString run = msg.value(QStringLiteral("run")).toString();
+            const QString app = msg.value(QStringLiteral("app")).toString().left(256);
             socket->write("ok\n");
             socket->flush();
-            emit requested(path, run);
+            emit requested(path, run, app);
             socket->disconnectFromServer();
         });
     }

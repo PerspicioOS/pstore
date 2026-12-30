@@ -1,4 +1,4 @@
-.TH PSTORE 1 "2026-12-29" "PStore 0.1.8" "Perspicio OS"
+.TH PSTORE 1 "2026-12-30" "PStore 0.1.9" "Perspicio OS"
 .SH NOME
 pstore \- loja de aplicativos do Perspicio OS
 .SH SINOPSE
@@ -19,6 +19,10 @@ Mostra a versão.
 Abre um AppImage já importado. Usado pelas entradas do menu de aplicativos. Se o arquivo ainda é o
 que o usuário confirmou (mesma soma SHA-256), abre direto, sem mostrar a janela; na primeira vez,
 ou se o arquivo foi alterado, a janela da PStore pede confirmação.
+.TP
+.BI \-\-app " identificador"
+Abre a página de um aplicativo do catálogo, como org.blender.blender. Se a PStore já estiver aberta, a mesma
+janela muda de página. Só mostra: nada é instalado.
 .SH ARQUIVOS
 .TP
 .I ~/.config/Perspicio/PStore.conf
