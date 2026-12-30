@@ -12,7 +12,10 @@
 
 namespace {
 
-constexpr const char *kSchemaVersion = "1";
+constexpr const char *kSchemaVersion = "2";
+// Contrato público do catálogo, para quem só o consulta (docs/CATALOGO.md): a visão api1_apps e a tabela search. As outras
+// tabelas são internas e podem mudar. Uma mudança incompatível cria a api2_apps e outro número aqui.
+constexpr const char *kApiVersion = "1";
 
 struct Statement
 {
@@ -96,6 +99,12 @@ CREATE TABLE installed(
     origin TEXT NOT NULL DEFAULT '', PRIMARY KEY(format, ref, scope)) WITHOUT ROWID;
 CREATE VIRTUAL TABLE search USING fts5(name, alt, keywords, summary, content='',
     tokenize='unicode61 remove_diacritics 2', prefix='2 3 4');
+CREATE VIEW api1_apps(id, key, name, summary, icon, package, formats, installed) AS
+    SELECT a.id, a.key, a.name, a.summary, a.icon,
+        (SELECT ref FROM offers WHERE app=a.id AND format='deb' ORDER BY id LIMIT 1),
+        (SELECT group_concat(DISTINCT format) FROM (SELECT format FROM offers WHERE app=a.id ORDER BY format)),
+        EXISTS(SELECT 1 FROM offers o JOIN installed i ON i.format=o.format AND i.ref=o.ref AND i.scope=o.scope WHERE o.app=a.id)
+    FROM apps a;
 )";
 
 void write(const std::string &path, const std::vector<App> &apps, const std::string &fingerprint)
@@ -138,6 +147,7 @@ void write(const std::string &path, const std::vector<App> &apps, const std::str
         }
         Statement meta(db.get(), "INSERT INTO meta VALUES(?,?)");
         meta.bind("fingerprint").bind(fingerprint).run();
+        meta.bind("api").bind(kApiVersion).run();
     }
     exec(db.get(), "CREATE INDEX offers_app ON offers(app);"
                    "CREATE INDEX offers_ref ON offers(format, ref);"

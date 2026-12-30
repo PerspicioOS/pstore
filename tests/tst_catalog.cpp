@@ -5,6 +5,9 @@
 
 #include <QJsonArray>
 #include <QProcess>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -47,6 +50,28 @@ private slots:
         QVERIFY(index().contains("\"changed\":false"));          // nada mudou: não refaz
         m_db = std::make_unique<CatalogDb>(m_dir.filePath(u"catalog.db"_s));
         QVERIFY(m_db->open());
+    }
+    void publicContract()    // docs/CATALOGO.md: o que outros aplicativos podem consultar
+    {
+        {
+            QSqlDatabase db = QSqlDatabase::addDatabase(u"QSQLITE"_s, u"contrato"_s);
+            db.setConnectOptions(u"QSQLITE_OPEN_READONLY"_s);
+            db.setDatabaseName(m_dir.filePath(u"catalog.db"_s));
+            QVERIFY(db.open());
+            QSqlQuery q(db);
+            QVERIFY(q.exec(u"SELECT value FROM meta WHERE key='api'"_s) && q.next());
+            QCOMPARE(q.value(0).toString(), u"1"_s);
+            QVERIFY2(q.exec(u"SELECT v.id, v.key, v.name, v.summary, v.icon, v.package, v.formats, v.installed FROM search s"
+                            " JOIN api1_apps v ON v.id=s.rowid WHERE search MATCH 'vlc*'"_s), qPrintable(q.lastError().text()));
+            QVERIFY(q.next());
+            QCOMPARE(q.value(1).toString(), u"org.videolan.vlc"_s);
+            QCOMPARE(q.value(2).toString(), u"VLC"_s);
+            QCOMPARE(q.value(5).toString(), u"vlc"_s);
+            QCOMPARE(q.value(6).toString(), u"deb"_s);
+            QCOMPARE(q.value(7).toInt(), 0);
+            QVERIFY(!q.next());
+        }
+        QSqlDatabase::removeDatabase(u"contrato"_s);
     }
     void onlyUserApps() { QCOMPARE(m_db->count({}), 3); }       // sem biblioteca e sem complemento
     void search()

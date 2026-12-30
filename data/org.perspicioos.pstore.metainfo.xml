@@ -32,6 +32,12 @@
     <binary>pstore</binary>
   </provides>
   <releases>
+    <release version="0.1.10" date="2026-12-30">
+      <description>
+        <p>The local catalogue has a public, versioned format for other applications.</p>
+        <p xml:lang="pt-BR">O catálogo local tem um formato público, com versão, para outros aplicativos.</p>
+      </description>
+    </release>
     <release version="0.1.9" date="2026-12-30">
       <description>
         <p>Opens the page of an application when another program asks.</p>

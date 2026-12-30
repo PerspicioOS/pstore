@@ -1,3 +1,9 @@
+pstore (0.1.10) unstable; urgency=medium
+
+  * Contrato publico e versionado do catalogo local (docs/CATALOGO.md).
+
+ -- Perspicio OS <contato@perspicio.invalid>  Wed, 30 Dec 2026 10:00:00 -0300
+
 pstore (0.1.9) unstable; urgency=medium
 
   * pstore --app=<identificador> abre a pagina de um aplicativo do catalogo.

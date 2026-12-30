@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10 — 2026-12-30
+
+- O catálogo local ganhou um contrato público, com número de versão: outros aplicativos, como o Scout, podem consultá-lo sem depender das tabelas internas. Está em `docs/CATALOGO.md`. O catálogo é refeito uma vez, na primeira abertura.
+
 ## 0.1.9 — 2026-12-30
 
 - `pstore --app <identificador>` abre a página de um aplicativo do catálogo, também com a PStore já aberta. O `.desktop` declara `X-Perspicio-ShowApp=true`, para outros aplicativos saberem que podem pedir.
